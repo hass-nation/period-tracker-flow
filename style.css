@@ -9,6 +9,7 @@
   --period: #d6456f;
   --spotting: #f1a7bb;
   --predicted: #d6456f;
+  --chart: #b83a5e;
   --fertile: #d9eef7;
   --fertile-text: #1d5f7a;
   --danger: #b3261e;
@@ -28,6 +29,7 @@
     --period: #e0567f;
     --spotting: #8f4a5e;
     --predicted: #f07ca0;
+    --chart: #e0567f;
     --fertile: #1f3c4a;
     --fertile-text: #a8dcf0;
     --danger: #ff8a80;
@@ -201,3 +203,42 @@ nav.bottom button.active { color: var(--accent); background: var(--accent-soft);
 .lock-box form { display: flex; flex-direction: column; gap: 10px; }
 .lock-box input { text-align: center; font-size: 1.3rem; letter-spacing: .3em; }
 .error { color: var(--danger); min-height: 1.2em; margin: 0; }
+
+/* Phase card */
+.phase .phase-name { font-weight: 700; margin: 0 0 4px; }
+.phase .muted { margin: 0; }
+
+/* More tracking */
+.more { border-top: 1px solid var(--line); padding-top: 10px; margin-bottom: 10px; }
+.more summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: 32px; display: flex; align-items: center; }
+.more[open] summary { margin-bottom: 8px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+select {
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+}
+
+/* Temperature chart */
+.chart-wrap { position: relative; padding-top: 52px; }
+.temp-svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.temp-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.temp-svg .grid { stroke: var(--line); stroke-width: 1; }
+.temp-svg .axis { fill: var(--muted); font-size: 10px; }
+.temp-svg .line { fill: none; stroke: var(--chart); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.temp-svg .dot { fill: var(--chart); stroke: var(--card); stroke-width: 2; }
+.temp-svg .band { fill: var(--accent-soft); }
+.temp-svg .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.temp-svg .ring { fill: none; stroke: var(--text); stroke-width: 2; }
+.tip {
+  position: absolute; top: 0; transform: translateX(-50%);
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 6px 10px; font-size: .8rem; pointer-events: none; white-space: nowrap;
+  display: flex; flex-direction: column; box-shadow: 0 4px 12px rgb(0 0 0 / .12);
+}
+.tip strong { font-size: .95rem; }
+.tip span { color: var(--muted); }
+.table-view { margin-top: 10px; font-size: .9rem; }
+.table-view summary { cursor: pointer; color: var(--accent); }
+.table-view table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.table-view th, .table-view td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }

@@ -15,16 +15,31 @@
     { id: 'heavy', label: 'Heavy' },
   ];
   const SYMPTOMS = ['Cramps', 'Headache', 'Bloating', 'Back pain', 'Tender breasts', 'Acne',
-    'Fatigue', 'Nausea', 'Cravings', 'Insomnia', 'Discharge', 'Dizziness'];
+    'Fatigue', 'Nausea', 'Cravings', 'Insomnia', 'Dizziness'];
+  const DISCHARGE = [
+    { id: 'dry', label: 'Dry' }, { id: 'sticky', label: 'Sticky' }, { id: 'creamy', label: 'Creamy' },
+    { id: 'watery', label: 'Watery' }, { id: 'egg-white', label: 'Egg white' }, { id: 'unusual', label: 'Unusual' },
+  ];
+  const SEX = [{ id: 'protected', label: 'Protected' }, { id: 'unprotected', label: 'Unprotected' }, { id: 'none', label: 'None' }];
+  const TESTS = [{ id: 'negative', label: 'Negative' }, { id: 'positive', label: 'Positive' }];
+
+  // What each phase means, in plain words. Shown on the Today tab.
+  const PHASES = {
+    menstrual: { icon: '🩸', name: 'Period', text: 'The lining of the uterus is shedding. Cramps and tiredness are common; heat, rest and gentle movement can help.' },
+    follicular: { icon: '🌱', name: 'Follicular phase', text: 'Hormones are rising as the body prepares to release an egg. Many people feel their energy and mood lift.' },
+    fertile: { icon: '🌸', name: 'Fertile window (estimate)', text: 'Ovulation is likely around now. You may notice clear, stretchy discharge. Pregnancy is most likely in these days.' },
+    luteal: { icon: '🍂', name: 'Luteal phase', text: 'After ovulation, progesterone rises. PMS symptoms like bloating, cravings or mood changes can show up near the end.' },
+    late: { icon: '⏳', name: 'Period is late', text: 'Stress, illness, travel and changes in sleep or weight can all delay a period. If pregnancy is possible, a test is most accurate from the first day of a missed period.' },
+  };
   const MOODS = ['😊 Happy', '😌 Calm', '😐 Okay', '😢 Sad', '😠 Irritable', '😰 Anxious', '🥱 Tired', '💪 Energetic'];
 
-  const DEFAULTS = { days: {}, settings: { cycleLength: 28, periodLength: 5 } };
+  const DEFAULTS = { days: {}, settings: { cycleLength: 28, periodLength: 5, tempUnit: 'C' } };
 
   // ---------- Storage ----------
   function load() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (raw && raw.days && raw.settings) return raw;
+      if (raw && raw.days && raw.settings) return { days: raw.days, settings: { ...DEFAULTS.settings, ...raw.settings } };
     } catch (e) { /* fall through to defaults */ }
     return structuredClone(DEFAULTS);
   }
@@ -53,6 +68,13 @@
     return new Date(y, m - 1, d).toLocaleDateString(undefined, opts || { weekday: 'long', month: 'long', day: 'numeric' });
   }
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  // Temperatures are stored in °C and shown in the user's unit.
+  const toUnit = (c) => (data.settings.tempUnit === 'F' ? c * 9 / 5 + 32 : c);
+  const fromUnit = (v) => (data.settings.tempUnit === 'F' ? (v - 32) * 5 / 9 : v);
+  const fmtTemp = (c) => `${toUnit(c).toFixed(2)}°${data.settings.tempUnit}`;
+
+  const hasLog = (e) => e && (e.symptoms?.length || e.mood || e.note || e.temp != null || e.discharge || e.sex || e.test || e.pill);
 
   // ---------- PIN lock ----------
   async function hash(text) {
@@ -102,6 +124,7 @@
     box.replaceChildren();
     box.className = 'status card ' + (s.state || '');
 
+    renderPhase(s);
     if (s.state === 'empty') {
       box.append(
         el('p', { class: 'big' }, 'Welcome to Flow 🌙'),
@@ -122,8 +145,18 @@
 
     const bits = [`Cycle day ${s.cycleDay}`];
     if (s.nextStart && s.state !== 'late') bits.push(`next expected ${formatDate(s.nextStart, { month: 'short', day: 'numeric' })}`);
-    if (s.fertileToday) bits.push('likely fertile window');
     box.append(el('p', {}, bits.join(' · ')));
+  }
+
+  function renderPhase(s) {
+    const box = $('phase');
+    const info = PHASES[s.phase];
+    box.hidden = !info;
+    if (!info) return;
+    box.replaceChildren(
+      el('p', { class: 'phase-name' }, el('span', { 'aria-hidden': 'true' }, info.icon + ' '), info.name),
+      el('p', { class: 'muted' }, info.text),
+    );
   }
 
   // ---------- Calendar ----------
@@ -161,7 +194,7 @@
         classes.push('fertile'); notes.push(p.ovulation.has(iso) ? 'estimated ovulation' : 'fertile window estimate');
       }
       if (p.ovulation.has(iso) && iso >= today) classes.push('ovulation');
-      if (entry && (entry.symptoms?.length || entry.mood || entry.note)) { classes.push('has-log'); notes.push('notes logged'); }
+      if (hasLog(entry)) { classes.push('has-log'); notes.push('notes logged'); }
       if (iso === today) { classes.push('today'); notes.push('today'); }
       if (iso > today) classes.push('future');
 
@@ -206,12 +239,23 @@
       draft.symptoms = draft.symptoms.includes(id) ? draft.symptoms.filter((s) => s !== id) : [...draft.symptoms, id];
     });
     chipGroup($('mood-chips'), MOODS, (id) => draft.mood === id, (id) => { draft.mood = draft.mood === id ? '' : id; }, true);
+    const single = (key) => [(id) => draft[key] === id, (id) => { draft[key] = draft[key] === id ? '' : id; }];
+    chipGroup($('discharge-chips'), DISCHARGE, ...single('discharge'));
+    chipGroup($('sex-chips'), SEX, ...single('sex'));
+    chipGroup($('test-chips'), TESTS, ...single('test'));
   }
 
   function openEditor(iso) {
     editing = iso;
     const e = data.days[iso] || {};
-    draft = { flow: e.flow || '', symptoms: [...(e.symptoms || [])], mood: e.mood || '', note: e.note || '' };
+    draft = {
+      flow: e.flow || '', symptoms: [...(e.symptoms || [])], mood: e.mood || '', note: e.note || '',
+      temp: e.temp ?? null, discharge: e.discharge || '', sex: e.sex || '', test: e.test || '', pill: !!e.pill,
+    };
+    $('temp-unit-label').textContent = `(°${data.settings.tempUnit})`;
+    $('temp').value = draft.temp != null ? toUnit(draft.temp).toFixed(2) : '';
+    $('pill').checked = draft.pill;
+    $('more-tracking').open = !!(draft.temp != null || draft.discharge || draft.sex || draft.test || draft.pill);
     $('editor-title').textContent = iso === today ? `Today, ${formatDate(iso, { month: 'long', day: 'numeric' })}` : formatDate(iso);
     $('note').value = draft.note;
     renderEditor();
@@ -220,9 +264,20 @@
 
   function saveDay() {
     draft.note = $('note').value.trim();
-    const empty = !draft.flow && !draft.symptoms.length && !draft.mood && !draft.note;
-    if (empty) delete data.days[editing];
-    else data.days[editing] = draft;
+    draft.pill = $('pill').checked;
+    const t = parseFloat($('temp').value);
+    const c = Number.isFinite(t) ? fromUnit(t) : null;
+    draft.temp = c != null && c >= 34 && c <= 42 ? Math.round(c * 100) / 100 : null;
+
+    // Store only fields that have a value, so backups stay small and readable.
+    const entry = {};
+    for (const [k, v] of Object.entries(draft)) {
+      if (v === '' || v === null || v === false || (Array.isArray(v) && !v.length)) continue;
+      entry[k] = v;
+    }
+    if (!entry.symptoms) entry.symptoms = [];
+    if (!hasLog(entry) && !entry.flow) delete data.days[editing];
+    else data.days[editing] = entry;
     save();
     renderAll();
   }
@@ -261,6 +316,8 @@
       hist.append(list);
     }
 
+    renderTempChart(s);
+
     const counts = {};
     for (const d of Object.values(data.days)) for (const sym of d.symptoms || []) counts[sym] = (counts[sym] || 0) + 1;
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
@@ -270,10 +327,112 @@
       : el('p', { class: 'muted' }, 'Log symptoms to see patterns here.'));
   }
 
+  // Line chart of basal temperature since the last period started. A rise of
+  // about 0.2–0.5 °C that holds for 3+ days usually means ovulation happened.
+  function renderTempChart(s) {
+    const box = $('temp-chart');
+    box.replaceChildren();
+    const last = s.periods[s.periods.length - 1];
+    const from = last ? last.start : C.addDays(today, -35);
+    const points = [];
+    for (let d = from; d <= today; d = C.addDays(d, 1)) {
+      if (data.days[d]?.temp != null) points.push({ date: d, day: C.diffDays(from, d) + 1, c: data.days[d].temp });
+    }
+    if (points.length < 2) {
+      box.append(el('p', { class: 'muted' }, 'Log your temperature right after waking (under “More” when logging a day). After a few days you’ll see a chart here. A rise that holds for 3+ days usually means ovulation has happened.'));
+      return;
+    }
+
+    const W = 340, H = 180, padL = 44, padR = 12, padT = 12, padB = 28;
+    const maxDay = Math.max(points[points.length - 1].day, 14);
+    const vals = points.map((p) => toUnit(p.c));
+    const step = data.settings.tempUnit === 'F' ? 0.5 : 0.25;
+    const lo = Math.floor((Math.min(...vals) - step / 2) / step) * step;
+    const hi = Math.ceil((Math.max(...vals) + step / 2) / step) * step;
+    const x = (day) => padL + ((day - 1) / Math.max(1, maxDay - 1)) * (W - padL - padR);
+    const y = (v) => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = (tag, attrs) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      return n;
+    };
+
+    const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'temp-svg', tabindex: '0',
+      'aria-label': `Basal temperature for ${points.length} days this cycle, from ${fmtTemp(Math.min(...points.map((p) => p.c)))} to ${fmtTemp(Math.max(...points.map((p) => p.c)))}. Use the arrow keys to read each day, or open the table below.` });
+
+    // Period days in this cycle, as a soft band at the bottom.
+    if (last) {
+      root.append(svg('rect', { x: x(1) - 4, y: H - padB - 4, width: Math.max(8, x(last.length) - x(1) + 8), height: 4, rx: 2, class: 'band' }));
+    }
+    // Gridlines and y labels.
+    for (let v = lo; v <= hi + 1e-9; v += step) {
+      const gy = y(v);
+      root.append(svg('line', { x1: padL, x2: W - padR, y1: gy, y2: gy, class: 'grid' }));
+      const t = svg('text', { x: padL - 6, y: gy + 4, 'text-anchor': 'end', class: 'axis' });
+      t.textContent = v.toFixed(data.settings.tempUnit === 'F' ? 1 : 2);
+      root.append(t);
+    }
+    // X labels: cycle days.
+    for (const [d, anchor] of [[1, 'start'], [Math.round(maxDay / 2), 'middle'], [maxDay, 'end']]) {
+      const t = svg('text', { x: x(d), y: H - 8, 'text-anchor': anchor, class: 'axis' });
+      t.textContent = `Day ${d}`;
+      root.append(t);
+    }
+    // Line and dots.
+    root.append(svg('polyline', { points: points.map((p) => `${x(p.day)},${y(toUnit(p.c))}`).join(' '), class: 'line' }));
+    for (const p of points) root.append(svg('circle', { cx: x(p.day), cy: y(toUnit(p.c)), r: 4, class: 'dot' }));
+
+    // Hover / keyboard readout: a crosshair that snaps to the nearest day.
+    const cross = svg('line', { y1: padT, y2: H - padB, class: 'cross', visibility: 'hidden' });
+    const ring = svg('circle', { r: 6, class: 'ring', visibility: 'hidden' });
+    root.append(cross, ring);
+    const tip = el('div', { class: 'tip', hidden: true, role: 'status' });
+    let active = -1;
+    const show = (i) => {
+      active = i;
+      const p = points[i];
+      const px = x(p.day), py = y(toUnit(p.c));
+      cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
+      ring.setAttribute('cx', px); ring.setAttribute('cy', py); ring.setAttribute('visibility', 'visible');
+      tip.replaceChildren(el('strong', {}, fmtTemp(p.c)), el('span', {}, `Day ${p.day} · ${formatDate(p.date, { month: 'short', day: 'numeric' })}`));
+      tip.hidden = false;
+      tip.style.left = `${Math.min(80, Math.max(20, (px / W) * 100))}%`;
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); ring.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    root.addEventListener('pointermove', (e) => {
+      const r = root.getBoundingClientRect();
+      const vx = ((e.clientX - r.left) / r.width) * W;
+      let best = 0;
+      points.forEach((p, i) => { if (Math.abs(x(p.day) - vx) < Math.abs(x(points[best].day) - vx)) best = i; });
+      show(best);
+    });
+    root.addEventListener('pointerleave', hide);
+    root.addEventListener('blur', hide);
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const next = active < 0 ? (e.key === 'ArrowRight' ? 0 : points.length - 1) : active + (e.key === 'ArrowRight' ? 1 : -1);
+        show(Math.max(0, Math.min(points.length - 1, next)));
+      }
+    });
+
+    const wrap = el('div', { class: 'chart-wrap' });
+    wrap.append(root, tip);
+
+    const table = el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Cycle day'), el('th', {}, 'Date'), el('th', {}, 'Temperature'))),
+      el('tbody', {}, ...points.map((p) => el('tr', {},
+        el('td', {}, String(p.day)), el('td', {}, formatDate(p.date, { month: 'short', day: 'numeric' })), el('td', {}, fmtTemp(p.c))))));
+    box.append(wrap, el('details', { class: 'table-view' }, el('summary', {}, 'Show as a table'), table));
+  }
+
   // ---------- Settings ----------
   function bindSettings() {
     $('set-cycle').value = data.settings.cycleLength;
     $('set-period').value = data.settings.periodLength;
+    $('set-unit').value = data.settings.tempUnit;
+    $('set-unit').onchange = (e) => { data.settings.tempUnit = e.target.value; save(); renderAll(); };
     $('set-cycle').onchange = (e) => {
       const n = Math.min(60, Math.max(15, Number(e.target.value) || 28));
       data.settings.cycleLength = n; e.target.value = n; save(); renderAll();

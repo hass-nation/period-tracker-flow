@@ -74,3 +74,14 @@ test('status: during a period, mid-cycle, and late', () => {
 test('empty data', () => {
   assert.strictEqual(C.status({}, settings, '2026-01-01').state, 'empty');
 });
+
+test('phase follows the cycle', () => {
+  const days = log('2026-01-01', 5);
+  const at = (d) => C.status(days, settings, d).phase;
+  assert.strictEqual(at('2026-01-03'), 'menstrual');
+  assert.strictEqual(at('2026-01-07'), 'follicular');
+  assert.strictEqual(at('2026-01-13'), 'fertile');
+  assert.strictEqual(C.status(days, settings, '2026-01-13').ovulationDate, '2026-01-15');
+  assert.strictEqual(at('2026-01-20'), 'luteal');
+  assert.strictEqual(at('2026-02-02'), 'late');
+});
