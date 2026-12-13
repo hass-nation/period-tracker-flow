@@ -244,3 +244,25 @@ select {
 .table-view table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .table-view th, .table-view td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .lock-box input::placeholder { letter-spacing: normal; font-size: 1rem; }
+
+/* Doctor report: only visible when printing */
+.report { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff; color: #000; font-size: 11pt; }
+  .app, .lock, dialog, nav.bottom { display: none !important; }
+  .report { display: block; }
+  .report header { border-bottom: 2px solid #b83a5e; margin-bottom: 12pt; }
+  .report h1 { font-size: 18pt; margin: 0 0 4pt; color: #b83a5e; }
+  .report header p { margin: 0 0 8pt; color: #555; }
+  .report h2 { font-size: 12pt; margin: 10pt 0 4pt; }
+  .report .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4pt 16pt; margin: 0; }
+  .report dt { color: #555; }
+  .report dd { margin: 0; font-weight: 600; }
+  .report table { width: 100%; border-collapse: collapse; }
+  .report th, .report td { text-align: left; padding: 3pt 6pt; border-bottom: 1px solid #ddd; }
+  .report th { font-weight: 600; color: #555; }
+  .report tr { break-inside: avoid; }
+  .report ul { margin: 0; padding-left: 16pt; }
+  .report footer { margin-top: 12pt; padding-top: 6pt; border-top: 1px solid #ddd; color: #555; font-size: 9pt; }
+}

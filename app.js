@@ -404,6 +404,98 @@
       : el('p', { class: 'muted' }, 'Log symptoms to see patterns here.'));
   }
 
+  // ---------- Doctor report ----------
+  const FLOW_RANK = { spotting: 1, light: 2, medium: 3, heavy: 4 };
+
+  function buildReport(includeNotes) {
+    const since = C.addDays(today, -183);
+    const s = C.stats(data.days, data.settings);
+    const inRange = Object.keys(data.days).filter((d) => d >= since && d <= today).sort();
+    const short = (iso) => formatDate(iso, { month: 'short', day: 'numeric', year: 'numeric' });
+    const r = $('report');
+    r.replaceChildren();
+
+    const periods = s.periods.map((p, i) => ({ ...p, cycle: i < s.cycleLengths.length ? s.cycleLengths[i] : null }))
+      .filter((p) => p.end >= since);
+    const recentCycles = periods.map((p) => p.cycle).filter((n) => n != null);
+
+    r.append(
+      el('header', {},
+        el('h1', {}, 'Menstrual cycle summary'),
+        el('p', {}, `${short(since)} – ${short(today)} · created ${short(today)} with Flow`)),
+    );
+
+    const facts = [
+      ['Average cycle length', s.basedOnHistory ? `${s.cycleLength} days` : 'Not enough data'],
+      ['Shortest – longest cycle', recentCycles.length ? `${Math.min(...recentCycles)} – ${Math.max(...recentCycles)} days` : '–'],
+      ['Average period length', s.periods.length ? `${s.periodLength} days` : '–'],
+      ['Periods in this time', String(periods.length)],
+      ['Last period started', s.periods.length ? short(s.periods[s.periods.length - 1].start) : '–'],
+    ];
+    r.append(el('h2', {}, 'Overview'), el('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])));
+
+    if (periods.length) {
+      const rows = periods.slice().reverse().map((p) => {
+        let heaviest = '';
+        for (let d = p.start; d <= p.end; d = C.addDays(d, 1)) {
+          const f = data.days[d]?.flow;
+          if (f && (FLOW_RANK[f] || 0) > (FLOW_RANK[heaviest] || 0)) heaviest = f;
+        }
+        return el('tr', {},
+          el('td', {}, short(p.start)),
+          el('td', {}, `${p.length} days`),
+          el('td', {}, heaviest ? heaviest[0].toUpperCase() + heaviest.slice(1) : '–'),
+          el('td', {}, p.cycle != null ? `${p.cycle} days` : 'Current'));
+      });
+      r.append(el('h2', {}, 'Periods'), el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Started'), el('th', {}, 'Length'), el('th', {}, 'Heaviest flow'), el('th', {}, 'Cycle length'))),
+        el('tbody', {}, ...rows)));
+    }
+
+    // Symptoms: how often, and how many of those days were during a period.
+    const periodDays = new Set();
+    for (const p of s.periods) for (let d = p.start; d <= p.end; d = C.addDays(d, 1)) periodDays.add(d);
+    const sym = {};
+    for (const d of inRange) for (const x of data.days[d].symptoms || []) {
+      sym[x] ??= { total: 0, period: 0 };
+      sym[x].total++;
+      if (periodDays.has(d)) sym[x].period++;
+    }
+    const symRows = Object.entries(sym).sort((a, b) => b[1].total - a[1].total);
+    if (symRows.length) {
+      r.append(el('h2', {}, 'Symptoms'), el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Symptom'), el('th', {}, 'Days logged'), el('th', {}, 'During a period'))),
+        el('tbody', {}, ...symRows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, String(v.total)), el('td', {}, String(v.period)))))));
+    }
+
+    const other = [];
+    const tests = inRange.filter((d) => data.days[d].test);
+    if (tests.length) other.push(`Pregnancy tests: ${tests.map((d) => `${data.days[d].test} (${short(d)})`).join(', ')}`);
+    const unusual = inRange.filter((d) => data.days[d].discharge === 'unusual');
+    if (unusual.length) other.push(`Unusual discharge on ${plural(unusual.length, 'day')}: ${unusual.map(short).join(', ')}`);
+    const heavy = inRange.filter((d) => data.days[d].flow === 'heavy');
+    if (heavy.length) other.push(`Heavy flow on ${plural(heavy.length, 'day')}`);
+    const spotting = inRange.filter((d) => data.days[d].flow === 'spotting' && !periodDays.has(d));
+    if (spotting.length) other.push(`Spotting between periods on ${plural(spotting.length, 'day')}: ${spotting.map(short).join(', ')}`);
+    const pills = inRange.filter((d) => data.days[d].pill);
+    if (pills.length) other.push(`Pill/medication logged on ${plural(pills.length, 'day')}`);
+    if (other.length) r.append(el('h2', {}, 'Other things logged'), el('ul', {}, ...other.map((t) => el('li', {}, t))));
+
+    if (includeNotes) {
+      const notes = inRange.filter((d) => data.days[d].note);
+      if (notes.length) r.append(el('h2', {}, 'Notes'), el('ul', {}, ...notes.map((d) => el('li', {}, el('b', {}, short(d) + ': '), data.days[d].note))));
+    }
+
+    r.append(el('footer', {}, 'Self-reported data from the Flow app. Cycle estimates are based on averages and are not a diagnosis.'));
+  }
+
+  function printReport() {
+    const includeNotes = Object.values(data.days).some((d) => d.note)
+      && confirm('Include your written notes in the report?\n\nOK = include notes, Cancel = leave them out');
+    buildReport(includeNotes);
+    window.print();
+  }
+
   // Line chart of basal temperature since the last period started. A rise of
   // about 0.2–0.5 °C that holds for 3+ days usually means ovulation happened.
   function renderTempChart(s) {
@@ -582,6 +674,7 @@
     $('prev-month').onclick = () => moveMonth(-1);
     $('next-month').onclick = () => moveMonth(1);
     $('log-today').onclick = () => openEditor(today);
+    $('make-report').onclick = printReport;
     for (const b of document.querySelectorAll('nav.bottom button')) b.onclick = () => showTab(b.dataset.tab);
 
     $('editor-form').onsubmit = () => saveDay();

@@ -77,6 +77,11 @@
           <h2>Most common symptoms</h2>
           <div id="top-symptoms"></div>
         </div>
+        <div class="card">
+          <h2>Report for your doctor</h2>
+          <p class="muted">A one-page summary of the last 6 months: cycle lengths, periods, symptoms and tests. Print it or save it as a PDF.</p>
+          <button class="btn primary" id="make-report">Create report</button>
+        </div>
       </section>
 
       <!-- Settings tab -->
@@ -133,6 +138,9 @@
       <button id="nav-settings" data-tab="settings">⚙️<span>Settings</span></button>
     </nav>
   </div>
+
+  <!-- Printable doctor report, filled in on demand -->
+  <article id="report" class="report" aria-hidden="true"></article>
 
   <!-- Day editor -->
   <dialog id="editor" aria-labelledby="editor-title">
