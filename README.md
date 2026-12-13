@@ -36,6 +36,7 @@ Period data is some of the most personal health information there is. Many popul
 - 🔐 **Encrypted with your PIN**: set a PIN and your data is stored encrypted (AES-256-GCM), with auto-lock after 5 minutes
 - 💾 **Backups**: export to a file and import on a new device; you own the file
 - 📴 **Works offline**: install it to your home screen like a regular app
+- ⏰ **Reminders**: add predicted periods to your phone's calendar with an alarm, with discreet titles if you want them
 - 🔢 **Icon badge & shortcuts**: optionally show days until your period on the app icon; long-press the icon for "Log today"
 - 🌙 **Dark mode**: follows your phone's setting
 - ♿ **Accessible**: keyboard and screen reader friendly
@@ -75,13 +76,13 @@ Then open http://localhost:8000. Run the tests with `node --test`.
 | `cycle.js` | Cycle math and predictions (pure functions, tested) |
 | `app.js` | UI, storage, PIN lock, backups |
 | `vault.js` | Encryption with the PIN (Web Crypto) |
+| `reminders.js` | Builds the calendar file for reminders |
 | `sw.js` | Offline support |
-| `test/` | Tests for the cycle math and encryption |
+| `test/` | Tests for the cycle math, encryption and reminders |
 
 ## Roadmap
 
 - [ ] Translations (help wanted!)
-- [ ] Reminders before your period
 - [ ] Encrypted sync between your own devices
 
 ## Contributing
