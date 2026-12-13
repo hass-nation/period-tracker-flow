@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Flow: private period tracker</title>
+  <meta name="description" content="A free, open source period tracker. Your data never leaves your device: no account, no server, no tracking.">
+  <meta name="theme-color" content="#b83a5e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Lock screen (only shown when a PIN is set) -->
+  <div id="lock" class="lock" hidden>
+    <div class="lock-box">
+      <img src="icon.svg" alt="" width="56" height="56">
+      <h1>Flow is locked</h1>
+      <form id="lock-form">
+        <label for="lock-pin" class="sr-only">PIN</label>
+        <input id="lock-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter PIN" required>
+        <button type="submit" class="btn primary">Unlock</button>
+        <p id="lock-error" class="error" role="alert"></p>
+      </form>
+    </div>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header class="top">
+      <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><span>Flow</span></div>
+      <span class="badge" title="Nothing you enter is sent anywhere">🔒 On this device only</span>
+    </header>
+
+    <main>
+      <!-- Today tab -->
+      <section id="tab-today" class="tab" aria-labelledby="nav-today">
+        <div class="status card" id="status"></div>
+
+        <div class="card">
+          <div class="cal-head">
+            <button class="icon-btn" id="prev-month" aria-label="Previous month">‹</button>
+            <h2 id="month-label"></h2>
+            <button class="icon-btn" id="next-month" aria-label="Next month">›</button>
+          </div>
+          <div class="cal-grid weekdays" aria-hidden="true">
+            <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+          </div>
+          <div class="cal-grid" id="calendar" role="grid"></div>
+          <ul class="legend">
+            <li><i class="dot period"></i>Period</li>
+            <li><i class="dot predicted"></i>Predicted</li>
+            <li><i class="dot fertile"></i>Fertile window (estimate)</li>
+            <li><i class="dot logged"></i>Notes logged</li>
+          </ul>
+        </div>
+        <button class="btn primary wide" id="log-today">Log today</button>
+      </section>
+
+      <!-- Insights tab -->
+      <section id="tab-insights" class="tab" hidden aria-labelledby="nav-insights">
+        <div class="card">
+          <h2>Your averages</h2>
+          <div class="stats" id="stats"></div>
+        </div>
+        <div class="card">
+          <h2>Cycle history</h2>
+          <div id="history"></div>
+        </div>
+        <div class="card">
+          <h2>Most common symptoms</h2>
+          <div id="top-symptoms"></div>
+        </div>
+      </section>
+
+      <!-- Settings tab -->
+      <section id="tab-settings" class="tab" hidden aria-labelledby="nav-settings">
+        <div class="card">
+          <h2>Cycle defaults</h2>
+          <p class="muted">Used for predictions until you've logged a few cycles.</p>
+          <label class="field">Typical cycle length (days)
+            <input type="number" id="set-cycle" min="15" max="60">
+          </label>
+          <label class="field">Typical period length (days)
+            <input type="number" id="set-period" min="1" max="14">
+          </label>
+        </div>
+
+        <div class="card">
+          <h2>PIN lock</h2>
+          <p class="muted">Ask for a PIN when Flow opens. Useful on shared devices.</p>
+          <div class="row" id="pin-controls"></div>
+        </div>
+
+        <div class="card">
+          <h2>Your data</h2>
+          <p class="muted">Flow keeps everything in this browser. Back it up to a file, or move it to another device.</p>
+          <div class="row">
+            <button class="btn" id="export">Export backup</button>
+            <label class="btn">Import backup<input type="file" id="import" accept="application/json" hidden></label>
+          </div>
+          <div class="row">
+            <button class="btn danger" id="wipe">Delete all data</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>About</h2>
+          <p class="muted">Flow is free and open source. It is not affiliated with any company. It has no account, no server, no analytics and no ads.
+            Predictions are estimates based on your past cycles. <strong>Do not use Flow as birth control.</strong>
+            Talk to a doctor about anything that worries you.</p>
+          <p><a href="https://github.com/hass-nation/period-tracker-flo" target="_blank" rel="noopener">Source code on GitHub</a></p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom" aria-label="Main">
+      <button id="nav-today" data-tab="today" class="active">📅<span>Today</span></button>
+      <button id="nav-insights" data-tab="insights">📊<span>Insights</span></button>
+      <button id="nav-settings" data-tab="settings">⚙️<span>Settings</span></button>
+    </nav>
+  </div>
+
+  <!-- Day editor -->
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form method="dialog" id="editor-form">
+      <h2 id="editor-title"></h2>
+
+      <fieldset>
+        <legend>Flow level</legend>
+        <div class="chips" id="flow-chips"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Symptoms</legend>
+        <div class="chips" id="symptom-chips"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Mood</legend>
+        <div class="chips" id="mood-chips"></div>
+      </fieldset>
+
+      <label class="field">Notes
+        <textarea id="note" rows="2" maxlength="500" placeholder="Anything else to remember"></textarea>
+      </label>
+
+      <div class="row end">
+        <button type="button" class="btn danger" id="clear-day">Clear day</button>
+        <button type="button" class="btn" id="cancel-day">Cancel</button>
+        <button type="submit" class="btn primary" id="save-day">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="cycle.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

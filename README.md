@@ -1,0 +1,91 @@
+<div align="center">
+
+<img src="icon.svg" width="88" alt="Flow logo">
+
+# Flow
+
+**A free, open source period tracker that keeps your data on your phone.**
+
+No account. No server. No ads. No tracking. Ever.
+
+[**Open the app →**](https://hass-nation.github.io/period-tracker-flo/) · [Report a bug](https://github.com/hass-nation/period-tracker-flo/issues) · [Suggest a feature](https://github.com/hass-nation/period-tracker-flo/issues)
+
+<img src="docs/today.png" width="240" alt="Calendar with logged periods, predictions and fertile window">
+<img src="docs/log.png" width="240" alt="Logging flow, symptoms and mood for a day">
+<img src="docs/insights.png" width="240" alt="Averages, cycle history and common symptoms">
+
+</div>
+
+## Why Flow?
+
+Period data is some of the most personal health information there is. Many popular tracking apps store it on their servers, and some have shared it with advertisers and analytics companies.
+
+**Flow can't share your data, because it never has it.** Everything you log is saved only in your browser on your own device. There is no backend: the app is a handful of static files you can read in an afternoon.
+
+## Features
+
+- 📅 **Calendar**: log flow level (spotting, light, medium, heavy), symptoms, mood and notes for any day
+- 🔮 **Predictions**: next period, fertile window and ovulation estimate, based on your own past cycles
+- 📊 **Insights**: average cycle and period length, cycle history, most common symptoms
+- 🔒 **PIN lock**: keep others out on a shared device
+- 💾 **Backups**: export to a file and import on a new device; you own the file
+- 📴 **Works offline**: install it to your home screen like a regular app
+- 🌙 **Dark mode**: follows your phone's setting
+- ♿ **Accessible**: keyboard and screen reader friendly
+- 🪶 **Tiny**: no frameworks, no build step, no dependencies
+
+## Install it on your phone
+
+1. Open **https://hass-nation.github.io/period-tracker-flo/**
+2. **iPhone (Safari):** tap Share → **Add to Home Screen**
+   **Android (Chrome):** tap ⋮ → **Install app**
+
+It now opens like any other app and works without internet.
+
+## ⚠️ Important
+
+Flow's predictions are **estimates** based on averages. Cycles vary, and predictions can be wrong.
+**Do not use Flow as birth control.** For anything that worries you, such as very irregular cycles, severe pain or a missed period, talk to a doctor.
+
+The PIN lock is a privacy screen, not encryption: someone with full access to your browser's storage could still read the data. Real encryption is on the roadmap.
+
+## Run it yourself
+
+No install needed. Clone it and serve the folder:
+
+```bash
+git clone https://github.com/hass-nation/period-tracker-flo.git
+cd period-tracker-flo
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000. Run the tests with `node --test`.
+
+| File | What it does |
+|---|---|
+| `index.html` | The page |
+| `style.css` | Styles, including dark mode |
+| `cycle.js` | Cycle math and predictions (pure functions, tested) |
+| `app.js` | UI, storage, PIN lock, backups |
+| `sw.js` | Offline support |
+| `test/` | Tests for the cycle math |
+
+## Roadmap
+
+- [ ] Encrypt stored data with the PIN
+- [ ] Translations (help wanted!)
+- [ ] Reminders before your period
+- [ ] Track temperature and other fertility signs
+- [ ] Encrypted sync between your own devices
+
+## Contributing
+
+Pull requests are welcome, especially translations, accessibility fixes and design ideas. Please keep the core rule: **user data never leaves the device.** No analytics, no third-party scripts, no remote fonts.
+
+## License
+
+[MIT](LICENSE). Free to use, change and share.
+
+---
+
+Flow is an independent project and is not affiliated with any company. If it helps you, a ⭐ helps others find it.

@@ -1,0 +1,13 @@
+{
+  "name": "Flow: private period tracker",
+  "short_name": "Flow",
+  "description": "A free, open source period tracker. Your data never leaves your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdf7f8",
+  "theme_color": "#b83a5e",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

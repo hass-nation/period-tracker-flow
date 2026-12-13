@@ -1,0 +1,368 @@
+// Flow: UI and storage. Everything is saved to localStorage in this browser.
+// Nothing is ever sent over the network.
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'flow.v1';
+  const PIN_KEY = 'flow.pin';
+  const C = window.Cycle;
+
+  const FLOWS = [
+    { id: '', label: 'None' },
+    { id: 'spotting', label: 'Spotting' },
+    { id: 'light', label: 'Light' },
+    { id: 'medium', label: 'Medium' },
+    { id: 'heavy', label: 'Heavy' },
+  ];
+  const SYMPTOMS = ['Cramps', 'Headache', 'Bloating', 'Back pain', 'Tender breasts', 'Acne',
+    'Fatigue', 'Nausea', 'Cravings', 'Insomnia', 'Discharge', 'Dizziness'];
+  const MOODS = ['😊 Happy', '😌 Calm', '😐 Okay', '😢 Sad', '😠 Irritable', '😰 Anxious', '🥱 Tired', '💪 Energetic'];
+
+  const DEFAULTS = { days: {}, settings: { cycleLength: 28, periodLength: 5 } };
+
+  // ---------- Storage ----------
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (raw && raw.days && raw.settings) return raw;
+    } catch (e) { /* fall through to defaults */ }
+    return structuredClone(DEFAULTS);
+  }
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  let data = load();
+  let today = C.todayISO();
+  let viewYear, viewMonth; // month shown in the calendar (0-based month)
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, ...children) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === 'class') n.className = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children) n.append(c);
+    return n;
+  };
+
+  function formatDate(iso, opts) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, opts || { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  // ---------- PIN lock ----------
+  async function hash(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('flow:' + text));
+    return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function startLocked() {
+    $('lock').hidden = false;
+    $('lock-pin').focus();
+    $('lock-form').onsubmit = async (e) => {
+      e.preventDefault();
+      if ((await hash($('lock-pin').value)) === localStorage.getItem(PIN_KEY)) {
+        $('lock').hidden = true;
+        $('lock-pin').value = '';
+        start();
+      } else {
+        $('lock-error').textContent = 'Wrong PIN. Try again.';
+        $('lock-pin').select();
+      }
+    };
+  }
+
+  function renderPinControls() {
+    const box = $('pin-controls');
+    box.replaceChildren();
+    if (localStorage.getItem(PIN_KEY)) {
+      box.append(el('button', { class: 'btn', onclick: () => {
+        if (confirm('Turn off the PIN lock?')) { localStorage.removeItem(PIN_KEY); renderPinControls(); }
+      } }, 'Turn off PIN'));
+    } else {
+      box.append(el('button', { class: 'btn', onclick: async () => {
+        const pin = prompt('Choose a PIN (4 or more digits):');
+        if (pin == null) return;
+        if (!/^\d{4,}$/.test(pin)) return alert('The PIN must be at least 4 digits.');
+        if (prompt('Type the PIN again to confirm:') !== pin) return alert("The PINs didn't match.");
+        localStorage.setItem(PIN_KEY, await hash(pin));
+        renderPinControls();
+      } }, 'Set a PIN'));
+    }
+  }
+
+  // ---------- Today / status ----------
+  function renderStatus() {
+    const s = C.status(data.days, data.settings, today);
+    const box = $('status');
+    box.replaceChildren();
+    box.className = 'status card ' + (s.state || '');
+
+    if (s.state === 'empty') {
+      box.append(
+        el('p', { class: 'big' }, 'Welcome to Flow 🌙'),
+        el('p', {}, 'Tap the first day of your last period in the calendar and set its flow level. Predictions appear once you have logged one period.'),
+      );
+      return;
+    }
+
+    if (s.state === 'period') {
+      box.append(el('p', { class: 'big' }, `Period: day ${s.periodDay}`));
+    } else if (s.state === 'late') {
+      box.append(el('p', { class: 'big' }, `Period is ${plural(s.lateBy, 'day')} late`));
+    } else if (s.daysUntil === 0) {
+      box.append(el('p', { class: 'big' }, 'Period may start today'));
+    } else {
+      box.append(el('p', { class: 'big' }, `Period in ~${plural(s.daysUntil, 'day')}`));
+    }
+
+    const bits = [`Cycle day ${s.cycleDay}`];
+    if (s.nextStart && s.state !== 'late') bits.push(`next expected ${formatDate(s.nextStart, { month: 'short', day: 'numeric' })}`);
+    if (s.fertileToday) bits.push('likely fertile window');
+    box.append(el('p', {}, bits.join(' · ')));
+  }
+
+  // ---------- Calendar ----------
+  function renderCalendar() {
+    const label = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    $('month-label').textContent = label;
+
+    const p = C.predict(data.days, data.settings, today, 4);
+    const periodDays = new Set();
+    for (const per of p.stats.periods) {
+      for (let d = per.start; d <= per.end; d = C.addDays(d, 1)) periodDays.add(d);
+    }
+
+    const grid = $('calendar');
+    grid.replaceChildren();
+    const first = new Date(viewYear, viewMonth, 1);
+    const offset = (first.getDay() + 6) % 7; // Monday first
+    const count = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+    for (let i = 0; i < offset; i++) grid.append(el('span', { class: 'cell empty', 'aria-hidden': 'true' }));
+
+    for (let day = 1; day <= count; day++) {
+      const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const entry = data.days[iso];
+      const classes = ['cell'];
+      const notes = [];
+
+      if (periodDays.has(iso) || entry?.flow === 'spotting') {
+        classes.push(entry?.flow === 'spotting' ? 'spotting' : 'period');
+        if (entry?.flow) classes.push('flow-' + entry.flow);
+        notes.push(entry?.flow ? `${entry.flow} flow` : 'period');
+      } else if (iso > today && p.predicted.has(iso)) {
+        classes.push('predicted'); notes.push('predicted period');
+      } else if (iso >= today && p.fertile.has(iso)) {
+        classes.push('fertile'); notes.push(p.ovulation.has(iso) ? 'estimated ovulation' : 'fertile window estimate');
+      }
+      if (p.ovulation.has(iso) && iso >= today) classes.push('ovulation');
+      if (entry && (entry.symptoms?.length || entry.mood || entry.note)) { classes.push('has-log'); notes.push('notes logged'); }
+      if (iso === today) { classes.push('today'); notes.push('today'); }
+      if (iso > today) classes.push('future');
+
+      grid.append(el('button', {
+        class: classes.join(' '),
+        role: 'gridcell',
+        'aria-label': `${formatDate(iso)}${notes.length ? ', ' + notes.join(', ') : ''}`,
+        onclick: () => openEditor(iso),
+      }, String(day)));
+    }
+  }
+
+  function moveMonth(delta) {
+    viewMonth += delta;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    renderCalendar();
+  }
+
+  // ---------- Day editor ----------
+  let editing = null;
+  let draft = null;
+
+  function chipGroup(container, items, isOn, toggle, single) {
+    container.replaceChildren();
+    for (const item of items) {
+      const id = typeof item === 'string' ? item : item.id;
+      const label = typeof item === 'string' ? item : item.label;
+      const b = el('button', {
+        type: 'button',
+        class: 'chip' + (isOn(id) ? ' on' : ''),
+        'aria-pressed': String(isOn(id)),
+        onclick: () => { toggle(id); chipGroup(container, items, isOn, toggle, single); },
+      }, label);
+      container.append(b);
+    }
+  }
+
+  function renderEditor() {
+    chipGroup($('flow-chips'), FLOWS, (id) => (draft.flow || '') === id, (id) => { draft.flow = id; }, true);
+    chipGroup($('symptom-chips'), SYMPTOMS, (id) => draft.symptoms.includes(id), (id) => {
+      draft.symptoms = draft.symptoms.includes(id) ? draft.symptoms.filter((s) => s !== id) : [...draft.symptoms, id];
+    });
+    chipGroup($('mood-chips'), MOODS, (id) => draft.mood === id, (id) => { draft.mood = draft.mood === id ? '' : id; }, true);
+  }
+
+  function openEditor(iso) {
+    editing = iso;
+    const e = data.days[iso] || {};
+    draft = { flow: e.flow || '', symptoms: [...(e.symptoms || [])], mood: e.mood || '', note: e.note || '' };
+    $('editor-title').textContent = iso === today ? `Today, ${formatDate(iso, { month: 'long', day: 'numeric' })}` : formatDate(iso);
+    $('note').value = draft.note;
+    renderEditor();
+    $('editor').showModal();
+  }
+
+  function saveDay() {
+    draft.note = $('note').value.trim();
+    const empty = !draft.flow && !draft.symptoms.length && !draft.mood && !draft.note;
+    if (empty) delete data.days[editing];
+    else data.days[editing] = draft;
+    save();
+    renderAll();
+  }
+
+  // ---------- Insights ----------
+  function renderInsights() {
+    const s = C.stats(data.days, data.settings);
+    const box = $('stats');
+    box.replaceChildren();
+    const tile = (value, label) => el('div', { class: 'stat' }, el('strong', {}, value), el('span', {}, label));
+    box.append(
+      tile(`${s.cycleLength} days`, s.basedOnHistory ? 'Average cycle' : 'Cycle (from settings)'),
+      tile(`${s.periodLength} days`, s.periods.length ? 'Average period' : 'Period (from settings)'),
+      tile(String(s.periods.length), 'Periods logged'),
+      tile(s.shortest == null ? '–' : s.shortest === s.longest ? `${s.shortest}` : `${s.shortest}–${s.longest}`, 'Cycle range (days)'),
+    );
+
+    const hist = $('history');
+    hist.replaceChildren();
+    if (!s.periods.length) {
+      hist.append(el('p', { class: 'muted' }, 'No periods logged yet.'));
+    } else {
+      const list = el('ul', { class: 'history' });
+      // cycleLengths[i - 1] is the gap from period i - 1 to period i, so it belongs to period i.
+      s.periods.slice().reverse().slice(0, 12).forEach((p, idx) => {
+        const i = s.periods.length - 1 - idx;
+        const cycle = i > 0 ? s.cycleLengths[i - 1] : null;
+        const bar = el('span', { class: 'bar' });
+        bar.style.width = cycle ? Math.min(100, (cycle / 45) * 100) + '%' : '0';
+        list.append(el('li', {},
+          el('span', { class: 'when' }, formatDate(p.start, { month: 'short', day: 'numeric', year: 'numeric' })),
+          el('span', { class: 'meta' }, `${p.length}-day period${cycle ? ` · ${cycle}-day cycle before` : ''}`),
+          bar,
+        ));
+      });
+      hist.append(list);
+    }
+
+    const counts = {};
+    for (const d of Object.values(data.days)) for (const sym of d.symptoms || []) counts[sym] = (counts[sym] || 0) + 1;
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const ts = $('top-symptoms');
+    ts.replaceChildren(top.length
+      ? el('ul', { class: 'tags' }, ...top.map(([k, v]) => el('li', {}, `${k} `, el('b', {}, `×${v}`))))
+      : el('p', { class: 'muted' }, 'Log symptoms to see patterns here.'));
+  }
+
+  // ---------- Settings ----------
+  function bindSettings() {
+    $('set-cycle').value = data.settings.cycleLength;
+    $('set-period').value = data.settings.periodLength;
+    $('set-cycle').onchange = (e) => {
+      const n = Math.min(60, Math.max(15, Number(e.target.value) || 28));
+      data.settings.cycleLength = n; e.target.value = n; save(); renderAll();
+    };
+    $('set-period').onchange = (e) => {
+      const n = Math.min(14, Math.max(1, Number(e.target.value) || 5));
+      data.settings.periodLength = n; e.target.value = n; save(); renderAll();
+    };
+
+    $('export').onclick = () => {
+      const blob = new Blob([JSON.stringify({ app: 'flow', version: 1, ...data }, null, 2)], { type: 'application/json' });
+      const a = el('a', { href: URL.createObjectURL(blob), download: `flow-backup-${today}.json` });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+
+    $('import').onchange = async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed.days || typeof parsed.days !== 'object') throw new Error('bad file');
+        if (!confirm('Replace the data on this device with this backup?')) return;
+        data = { days: parsed.days, settings: { ...DEFAULTS.settings, ...parsed.settings } };
+        save(); bindSettings(); renderAll();
+        alert('Backup imported.');
+      } catch {
+        alert("That file isn't a Flow backup.");
+      }
+    };
+
+    $('wipe').onclick = () => {
+      if (!confirm('Delete every entry on this device? This cannot be undone. Export a backup first if you want to keep it.')) return;
+      data = structuredClone(DEFAULTS);
+      save(); bindSettings(); renderAll();
+    };
+
+    renderPinControls();
+  }
+
+  // ---------- Tabs ----------
+  function showTab(name) {
+    for (const t of ['today', 'insights', 'settings']) {
+      $('tab-' + t).hidden = t !== name;
+      $('nav-' + t).classList.toggle('active', t === name);
+      $('nav-' + t).setAttribute('aria-current', t === name ? 'page' : 'false');
+    }
+    if (name === 'insights') renderInsights();
+    window.scrollTo(0, 0);
+  }
+
+  function renderAll() {
+    today = C.todayISO();
+    renderStatus();
+    renderCalendar();
+    if (!$('tab-insights').hidden) renderInsights();
+  }
+
+  // ---------- Start ----------
+  function start() {
+    $('app').hidden = false;
+    const now = new Date();
+    viewYear = now.getFullYear();
+    viewMonth = now.getMonth();
+
+    $('prev-month').onclick = () => moveMonth(-1);
+    $('next-month').onclick = () => moveMonth(1);
+    $('log-today').onclick = () => openEditor(today);
+    for (const b of document.querySelectorAll('nav.bottom button')) b.onclick = () => showTab(b.dataset.tab);
+
+    $('editor-form').onsubmit = () => saveDay();
+    $('cancel-day').onclick = () => $('editor').close();
+    $('clear-day').onclick = () => {
+      delete data.days[editing];
+      save(); $('editor').close(); renderAll();
+    };
+
+    // Keep "today" correct if the app stays open past midnight.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderAll(); });
+
+    bindSettings();
+    renderAll();
+  }
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  if (localStorage.getItem(PIN_KEY)) startLocked();
+  else start();
+})();
