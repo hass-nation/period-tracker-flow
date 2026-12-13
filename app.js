@@ -4,8 +4,11 @@
   'use strict';
 
   const STORAGE_KEY = 'flow.v1';
-  const PIN_KEY = 'flow.pin';
+  const ENC_KEY = 'flow.v1.enc';  // encrypted data, when a PIN is set
+  const LEGACY_PIN_KEY = 'flow.pin'; // PIN hash from the first version (no encryption)
+  const AUTO_LOCK_MS = 5 * 60 * 1000;
   const C = window.Cycle;
+  const V = window.Vault;
 
   const FLOWS = [
     { id: '', label: 'None' },
@@ -36,16 +39,33 @@
   const DEFAULTS = { days: {}, settings: { cycleLength: 28, periodLength: 5, tempUnit: 'C' } };
 
   // ---------- Storage ----------
-  function load() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (raw && raw.days && raw.settings) return { days: raw.days, settings: { ...DEFAULTS.settings, ...raw.settings } };
-    } catch (e) { /* fall through to defaults */ }
+  // With a PIN, `vault` holds the key in memory while unlocked and every save
+  // is encrypted. Without one, data is stored as plain JSON.
+  let vault = null;
+  let saving = Promise.resolve();
+
+  function normalize(raw) {
+    if (raw && raw.days && raw.settings) return { days: raw.days, settings: { ...DEFAULTS.settings, ...raw.settings } };
     return structuredClone(DEFAULTS);
   }
-  function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  function load() {
+    try { return normalize(JSON.parse(localStorage.getItem(STORAGE_KEY))); } catch (e) { return structuredClone(DEFAULTS); }
   }
+  function save() {
+    if (!vault) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return;
+    }
+    const v = vault;
+    const snapshot = structuredClone(data);
+    // Chain saves so an older one can never land after a newer one.
+    saving = saving.then(async () => {
+      const box = await V.seal(v.key, v.salt, v.iterations, snapshot);
+      if (vault === v) localStorage.setItem(ENC_KEY, JSON.stringify(box));
+    }).catch((e) => console.error('Could not save', e));
+  }
+
+  const hasPin = () => !!(localStorage.getItem(ENC_KEY) || localStorage.getItem(LEGACY_PIN_KEY));
 
   let data = load();
   let today = C.todayISO();
@@ -82,36 +102,93 @@
     return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
   }
 
+  async function enablePin(pin) {
+    const v = await V.create(pin);
+    localStorage.setItem(ENC_KEY, JSON.stringify(await V.seal(v.key, v.salt, v.iterations, data)));
+    vault = v;
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_PIN_KEY);
+  }
+
+  function disablePin() {
+    vault = null;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localStorage.removeItem(ENC_KEY);
+    localStorage.removeItem(LEGACY_PIN_KEY);
+  }
+
+  async function unlock(pin) {
+    const stored = localStorage.getItem(ENC_KEY);
+    if (stored) {
+      const opened = await V.open(pin, JSON.parse(stored)); // throws on a wrong PIN
+      vault = { key: opened.key, salt: opened.salt, iterations: opened.iterations };
+      data = normalize(opened.value);
+      return;
+    }
+    // A PIN set in the first version of Flow only hid the screen. Check it,
+    // then upgrade to real encryption.
+    if ((await hash(pin)) !== localStorage.getItem(LEGACY_PIN_KEY)) throw new Error('wrong PIN');
+    await enablePin(pin);
+  }
+
   function startLocked() {
     $('lock').hidden = false;
     $('lock-pin').focus();
+    const button = $('lock-form').querySelector('button[type=submit]');
     $('lock-form').onsubmit = async (e) => {
       e.preventDefault();
-      if ((await hash($('lock-pin').value)) === localStorage.getItem(PIN_KEY)) {
+      button.disabled = true;
+      button.textContent = 'Unlocking…';
+      try {
+        await unlock($('lock-pin').value);
         $('lock').hidden = true;
         $('lock-pin').value = '';
         start();
-      } else {
+      } catch {
         $('lock-error').textContent = 'Wrong PIN. Try again.';
         $('lock-pin').select();
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Unlock';
       }
+    };
+    $('forgot-pin').onclick = () => {
+      if (!confirm('Without the PIN your data cannot be decrypted. Delete everything and start over?')) return;
+      if (!confirm('Are you sure? This cannot be undone.')) return;
+      for (const k of [STORAGE_KEY, ENC_KEY, LEGACY_PIN_KEY]) localStorage.removeItem(k);
+      location.reload();
     };
   }
 
   function renderPinControls() {
     const box = $('pin-controls');
     box.replaceChildren();
-    if (localStorage.getItem(PIN_KEY)) {
-      box.append(el('button', { class: 'btn', onclick: () => {
-        if (confirm('Turn off the PIN lock?')) { localStorage.removeItem(PIN_KEY); renderPinControls(); }
-      } }, 'Turn off PIN'));
+    if (hasPin()) {
+      box.append(
+        el('button', { class: 'btn', onclick: () => location.reload() }, 'Lock now'),
+        el('button', { class: 'btn', onclick: async () => {
+          const pin = prompt('Choose a new PIN or passphrase (at least 4 characters):');
+          if (pin == null) return;
+          if (pin.length < 4) return alert('Use at least 4 characters.');
+          if (prompt('Type it again to confirm:') !== pin) return alert("They didn't match.");
+          await saving;
+          await enablePin(pin);
+          alert('PIN changed.');
+        } }, 'Change PIN'),
+        el('button', { class: 'btn', onclick: async () => {
+          if (!confirm('Turn off the PIN? Your data will be stored without encryption.')) return;
+          await saving;
+          disablePin();
+          renderPinControls();
+        } }, 'Turn off PIN'),
+      );
     } else {
       box.append(el('button', { class: 'btn', onclick: async () => {
-        const pin = prompt('Choose a PIN (4 or more digits):');
+        const pin = prompt('Choose a PIN or passphrase (at least 4 characters).\n\nIf you forget it, your data cannot be recovered, so export a backup first.');
         if (pin == null) return;
-        if (!/^\d{4,}$/.test(pin)) return alert('The PIN must be at least 4 digits.');
-        if (prompt('Type the PIN again to confirm:') !== pin) return alert("The PINs didn't match.");
-        localStorage.setItem(PIN_KEY, await hash(pin));
+        if (pin.length < 4) return alert('Use at least 4 characters.');
+        if (prompt('Type it again to confirm:') !== pin) return alert("They didn't match.");
+        await enablePin(pin);
         renderPinControls();
       } }, 'Set a PIN'));
     }
@@ -465,8 +542,11 @@
       }
     };
 
-    $('wipe').onclick = () => {
-      if (!confirm('Delete every entry on this device? This cannot be undone. Export a backup first if you want to keep it.')) return;
+    $('wipe').onclick = async () => {
+      if (!confirm('Delete every entry on this device, and the PIN? This cannot be undone. Export a backup first if you want to keep it.')) return;
+      await saving;
+      vault = null;
+      for (const k of [STORAGE_KEY, ENC_KEY, LEGACY_PIN_KEY]) localStorage.removeItem(k);
       data = structuredClone(DEFAULTS);
       save(); bindSettings(); renderAll();
     };
@@ -512,7 +592,13 @@
     };
 
     // Keep "today" correct if the app stays open past midnight.
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderAll(); });
+    // Lock again after 5 minutes in the background.
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (vault && Date.now() - hiddenAt > AUTO_LOCK_MS) { saving.then(() => location.reload()); return; }
+      renderAll();
+    });
 
     bindSettings();
     renderAll();
@@ -522,6 +608,6 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
-  if (localStorage.getItem(PIN_KEY)) startLocked();
+  if (hasPin()) startLocked();
   else start();
 })();

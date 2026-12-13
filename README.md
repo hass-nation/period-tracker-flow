@@ -30,7 +30,7 @@ Period data is some of the most personal health information there is. Many popul
 - 🌡️ **Temperature chart**: log basal body temperature and see the rise after ovulation
 - 📝 **Track more**: discharge, sex, pregnancy tests and daily pill/medication
 - 📊 **Insights**: average cycle and period length, cycle history, most common symptoms
-- 🔒 **PIN lock**: keep others out on a shared device
+- 🔐 **Encrypted with your PIN**: set a PIN and your data is stored encrypted (AES-256-GCM), with auto-lock after 5 minutes
 - 💾 **Backups**: export to a file and import on a new device; you own the file
 - 📴 **Works offline**: install it to your home screen like a regular app
 - 🌙 **Dark mode**: follows your phone's setting
@@ -50,7 +50,7 @@ It now opens like any other app and works without internet.
 Flow's predictions are **estimates** based on averages. Cycles vary, and predictions can be wrong.
 **Do not use Flow as birth control.** For anything that worries you, such as very irregular cycles, severe pain or a missed period, talk to a doctor.
 
-The PIN lock is a privacy screen, not encryption: someone with full access to your browser's storage could still read the data. Real encryption is on the roadmap.
+**About the PIN:** with a PIN set, Flow encrypts your data with AES-256-GCM, using a key derived from your PIN (PBKDF2-SHA-256, 600,000 rounds). The key only exists in memory while the app is unlocked, and no copy or hash of the PIN is stored. A short number PIN can still be guessed by someone who copies your browser's storage and is willing to try every combination, so a longer passphrase is much safer. If you forget your PIN, the data cannot be recovered: keep a backup.
 
 ## Run it yourself
 
@@ -70,12 +70,12 @@ Then open http://localhost:8000. Run the tests with `node --test`.
 | `style.css` | Styles, including dark mode |
 | `cycle.js` | Cycle math and predictions (pure functions, tested) |
 | `app.js` | UI, storage, PIN lock, backups |
+| `vault.js` | Encryption with the PIN (Web Crypto) |
 | `sw.js` | Offline support |
-| `test/` | Tests for the cycle math |
+| `test/` | Tests for the cycle math and encryption |
 
 ## Roadmap
 
-- [ ] Encrypt stored data with the PIN
 - [ ] Translations (help wanted!)
 - [ ] Reminders before your period
 - [ ] Encrypted sync between your own devices
