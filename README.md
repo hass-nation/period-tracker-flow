@@ -32,6 +32,8 @@ Period data is some of the most personal health information there is. Many popul
 - 🌡️ **Temperature chart**: log basal body temperature and see the rise after ovulation
 - 📝 **Track more**: discharge, sex, pregnancy tests and daily pill/medication
 - 📊 **Insights**: average cycle and period length, cycle history, most common symptoms
+- 💡 **Your patterns**: spots symptoms that come back at the same point in your cycle ("headaches usually 2 days before your period") and gives you a heads-up
+- 🩸 **One-tap logging**: "My period started today" and today's flow level right on the Today screen
 - 🩺 **Report for your doctor**: a one-page summary of the last 6 months to print or save as a PDF
 - 🔐 **Encrypted with your PIN**: set a PIN and your data is stored encrypted (AES-256-GCM), with auto-lock after 5 minutes
 - 💾 **Backups**: export to a file and import on a new device; you own the file

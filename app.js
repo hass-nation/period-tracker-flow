@@ -197,6 +197,7 @@
     box.className = 'status card ' + (s.state || '');
 
     renderPhase(s);
+    renderHeadsUp();
     if (s.state === 'empty') {
       box.append(
         el('p', { class: 'big' }, tr('status.welcome')),
@@ -219,6 +220,32 @@
     const bits = [tr('status.cycleDay', { n: s.cycleDay })];
     if (s.nextStart && s.state !== 'late') bits.push(tr('status.next', { date: formatDate(s.nextStart, { month: 'short', day: 'numeric' }) }));
     box.append(el('p', {}, bits.join(' · ')), quickLog());
+  }
+
+  const listOf = (items) => new Intl.ListFormat(I18n.lang, { type: 'conjunction' }).format(items);
+
+  function renderHeadsUp() {
+    const box = $('heads-up');
+    const found = C.headsUp(data.days, data.settings, today);
+    box.hidden = !found.length;
+    if (!found.length) return;
+    box.replaceChildren(
+      el('p', { class: 'phase-name' }, el('span', { 'aria-hidden': 'true' }, '💡 '), tr('pat.headsUp')),
+      el('p', { class: 'muted' }, tr('pat.headsUpText', { n: found.length, list: listOf(found.map((p, i) => (i ? symLabel(p.symptom).toLocaleLowerCase(I18n.lang) : symLabel(p.symptom)))) })),
+    );
+  }
+
+  function renderPatterns() {
+    const box = $('patterns');
+    const found = C.patterns(data.days, data.settings);
+    if (!found.length) {
+      box.replaceChildren(el('p', { class: 'muted' }, tr('pat.empty')));
+      return;
+    }
+    box.replaceChildren(el('ul', { class: 'patterns' }, ...found.slice(0, 8).map((p) => el('li', {},
+      el('strong', {}, symLabel(p.symptom)),
+      el('span', {}, tr(p.kind === 'during' ? 'pat.during' : 'pat.before', { n: p.day })),
+      el('span', { class: 'muted' }, tr('pat.cycles', { n: p.cycles, total: p.of }))))));
   }
 
   // One-tap logging on the Today card: "My period started today", or, once
@@ -436,6 +463,7 @@
     }
 
     renderTempChart(s);
+    renderPatterns();
 
     const counts = {};
     for (const d of Object.values(data.days)) for (const sym of d.symptoms || []) counts[sym] = (counts[sym] || 0) + 1;
