@@ -604,6 +604,7 @@
     $('set-period').value = data.settings.periodLength;
     $('set-unit').value = data.settings.tempUnit;
     $('set-unit').onchange = (e) => { data.settings.tempUnit = e.target.value; save(); renderAll(); };
+    $('rem-export').onclick = exportReminders;
     $('badge-card').hidden = !canBadge;
     $('set-badge').checked = !!data.settings.badge;
     $('set-badge').onchange = (e) => { data.settings.badge = e.target.checked; save(); updateBadge(); };
@@ -668,6 +669,24 @@
     renderCalendar();
     if (!$('tab-insights').hidden) renderInsights();
     updateBadge();
+  }
+
+  function exportReminders() {
+    const ics = window.Reminders.buildICS(data.days, data.settings, today, {
+      daysBefore: Number($('rem-days').value),
+      discreet: $('rem-discreet').checked,
+      fertile: $('rem-fertile').checked,
+    });
+    if (!ics) return alert('Log at least one period first, so Flow can predict the next ones.');
+    const file = new File([ics], 'flow-reminders.ics', { type: 'text/calendar' });
+    // On phones, the share sheet can hand the file straight to the Calendar app.
+    if (navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(() => {});
+      return;
+    }
+    const a = el('a', { href: URL.createObjectURL(file), download: file.name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   // Days until the next period, shown as a number on the installed app's icon.

@@ -1,7 +1,7 @@
 // Offline support: cache the app's own files. Flow never fetches anything
 // else, and no personal data passes through here (it lives in localStorage).
-const CACHE = 'flow-v6';
-const FILES = ['./', 'index.html', 'style.css', 'cycle.js', 'vault.js', 'app.js', 'icon.svg', 'manifest.webmanifest'];
+const CACHE = 'flow-v7';
+const FILES = ['./', 'index.html', 'style.css', 'cycle.js', 'vault.js', 'reminders.js', 'app.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

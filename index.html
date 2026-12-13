@@ -103,6 +103,24 @@
           </label>
         </div>
 
+        <div class="card">
+          <h2>Reminders</h2>
+          <p class="muted">Add your next 6 predicted periods to your phone's calendar, with an alarm. Your calendar reminds you, even when Flow is closed.</p>
+          <label class="field">Remind me
+            <select id="rem-days">
+              <option value="0">On the day</option>
+              <option value="1">1 day before</option>
+              <option value="2" selected>2 days before</option>
+              <option value="3">3 days before</option>
+              <option value="5">5 days before</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="rem-discreet" checked> Discreet: call every event “Reminder”</label>
+          <label class="check"><input type="checkbox" id="rem-fertile"> Also add fertile windows (estimates)</label>
+          <div class="row"><button class="btn primary" id="rem-export">Add to my calendar</button></div>
+          <p class="muted small">Predictions change as you log. Add them again after each period, and delete the old events. Calendars that sync online will store these events in your account.</p>
+        </div>
+
         <div class="card" id="badge-card" hidden>
           <h2>App icon</h2>
           <label class="check"><input type="checkbox" id="set-badge"> Show days until my period on the app icon</label>
@@ -207,6 +225,7 @@
 
   <script src="cycle.js"></script>
   <script src="vault.js"></script>
+  <script src="reminders.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
