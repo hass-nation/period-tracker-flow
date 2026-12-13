@@ -222,6 +222,7 @@ select {
 
 /* Temperature chart */
 .chart-wrap { position: relative; padding-top: 52px; }
+.chart-hint { position: absolute; top: 14px; left: 0; right: 0; margin: 0; text-align: center; font-size: .8rem; color: var(--muted); }
 .temp-svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
 .temp-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 .temp-svg .grid { stroke: var(--line); stroke-width: 1; }

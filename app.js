@@ -557,6 +557,7 @@
     const ring = svg('circle', { r: 6, class: 'ring', visibility: 'hidden' });
     root.append(cross, ring);
     const tip = el('div', { class: 'tip', hidden: true, role: 'status' });
+    const hint = el('p', { class: 'chart-hint', 'aria-hidden': 'true' }, 'Touch the chart to see each day’s temperature');
     let active = -1;
     const show = (i) => {
       active = i;
@@ -566,9 +567,10 @@
       ring.setAttribute('cx', px); ring.setAttribute('cy', py); ring.setAttribute('visibility', 'visible');
       tip.replaceChildren(el('strong', {}, fmtTemp(p.c)), el('span', {}, `Day ${p.day} · ${formatDate(p.date, { month: 'short', day: 'numeric' })}`));
       tip.hidden = false;
+      hint.hidden = true;
       tip.style.left = `${Math.min(80, Math.max(20, (px / W) * 100))}%`;
     };
-    const hide = () => { cross.setAttribute('visibility', 'hidden'); ring.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); ring.setAttribute('visibility', 'hidden'); tip.hidden = true; hint.hidden = false; };
     root.addEventListener('pointermove', (e) => {
       const r = root.getBoundingClientRect();
       const vx = ((e.clientX - r.left) / r.width) * W;
@@ -587,7 +589,7 @@
     });
 
     const wrap = el('div', { class: 'chart-wrap' });
-    wrap.append(root, tip);
+    wrap.append(hint, root, tip);
 
     const table = el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, 'Cycle day'), el('th', {}, 'Date'), el('th', {}, 'Temperature'))),
