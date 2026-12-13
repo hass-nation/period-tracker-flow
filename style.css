@@ -296,3 +296,4 @@ select {
 .patterns li { display: flex; flex-direction: column; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .patterns li:last-child { border-bottom: 0; }
 .patterns .muted { margin: 2px 0 0; font-size: .85rem; }
+.toast:not(:has(button)) { padding-right: 16px; }

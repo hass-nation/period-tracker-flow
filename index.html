@@ -151,6 +151,11 @@
             <label class="btn"><span data-i18n="set.import">Import backup</span><input type="file" id="import" accept="application/json" hidden></label>
           </div>
           <div class="row">
+            <button class="btn" id="csv-export" data-i18n="csv.export">Export spreadsheet (CSV)</button>
+            <label class="btn"><span data-i18n="csv.import">Import spreadsheet (CSV)</span><input type="file" id="csv-import" accept=".csv,text/csv,text/plain" hidden></label>
+          </div>
+          <p class="muted small" data-i18n="csv.help">Moving from another app?</p>
+          <div class="row">
             <button class="btn danger" id="wipe" data-i18n="set.wipe">Delete all data</button>
           </div>
         </div>
@@ -237,6 +242,7 @@
   <script src="cycle.js"></script>
   <script src="vault.js"></script>
   <script src="reminders.js"></script>
+  <script src="csv.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
