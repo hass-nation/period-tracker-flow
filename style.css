@@ -203,6 +203,7 @@ nav.bottom button.active { color: var(--accent); background: var(--accent-soft);
 .lock-box form { display: flex; flex-direction: column; gap: 10px; }
 .lock-box input { text-align: center; font-size: 1.3rem; letter-spacing: .3em; }
 .error { color: var(--danger); min-height: 1.2em; margin: 0; }
+.link-btn { margin-top: 16px; background: none; border: 0; color: var(--muted); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; min-height: 44px; }
 
 /* Phase card */
 .phase .phase-name { font-weight: 700; margin: 0 0 4px; }
@@ -242,3 +243,4 @@ select {
 .table-view summary { cursor: pointer; color: var(--accent); }
 .table-view table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .table-view th, .table-view td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.lock-box input::placeholder { letter-spacing: normal; font-size: 1rem; }

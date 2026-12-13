@@ -19,10 +19,11 @@
       <h1>Flow is locked</h1>
       <form id="lock-form">
         <label for="lock-pin" class="sr-only">PIN</label>
-        <input id="lock-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter PIN" required>
+        <input id="lock-pin" type="password" autocomplete="current-password" placeholder="Enter PIN" required>
         <button type="submit" class="btn primary">Unlock</button>
         <p id="lock-error" class="error" role="alert"></p>
       </form>
+      <button type="button" class="link-btn" id="forgot-pin">Forgot your PIN?</button>
     </div>
   </div>
 
@@ -98,8 +99,9 @@
         </div>
 
         <div class="card">
-          <h2>PIN lock</h2>
-          <p class="muted">Ask for a PIN when Flow opens. Useful on shared devices.</p>
+          <h2>PIN lock &amp; encryption</h2>
+          <p class="muted">With a PIN, your data is encrypted on this device (AES-256) and Flow locks after 5 minutes in the background.
+            A longer PIN or passphrase is much harder to guess. <strong>If you forget it, the data can't be recovered</strong>, so keep a backup.</p>
           <div class="row" id="pin-controls"></div>
         </div>
 
@@ -190,6 +192,7 @@
   </dialog>
 
   <script src="cycle.js"></script>
+  <script src="vault.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
