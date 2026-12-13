@@ -201,6 +201,7 @@
       box.append(
         el('p', { class: 'big' }, tr('status.welcome')),
         el('p', {}, tr('status.welcomeText')),
+        quickLog(),
       );
       return;
     }
@@ -217,7 +218,53 @@
 
     const bits = [tr('status.cycleDay', { n: s.cycleDay })];
     if (s.nextStart && s.state !== 'late') bits.push(tr('status.next', { date: formatDate(s.nextStart, { month: 'short', day: 'numeric' }) }));
-    box.append(el('p', {}, bits.join(' · ')));
+    box.append(el('p', {}, bits.join(' · ')), quickLog());
+  }
+
+  // One-tap logging on the Today card: "My period started today", or, once
+  // today has flow, buttons to set today's flow level.
+  function quickLog() {
+    const entry = data.days[today];
+    const s = C.status(data.days, data.settings, today);
+    const bleeding = entry?.flow || s.state === 'period';
+    const box = el('div', { class: 'quick' });
+    if (!bleeding) {
+      box.append(el('button', { class: 'btn primary', onclick: () => quickSet('medium') }, '🩸 ' + tr('quick.started')));
+      return box;
+    }
+    const chips = el('div', { class: 'chips', role: 'group', 'aria-label': tr('quick.flow') });
+    for (const f of ['spotting', 'light', 'medium', 'heavy']) {
+      const on = entry?.flow === f;
+      chips.append(el('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on),
+        onclick: () => quickSet(on ? '' : f) }, flowLabel(f)));
+    }
+    box.append(el('p', { class: 'quick-label' }, tr('quick.flow')), chips);
+    return box;
+  }
+
+  function quickSet(flow) {
+    const before = data.days[today] ? structuredClone(data.days[today]) : null;
+    const entry = { symptoms: [], ...(data.days[today] || {}) };
+    if (flow) entry.flow = flow; else delete entry.flow;
+    if (!entry.flow && !hasLog(entry)) delete data.days[today];
+    else data.days[today] = entry;
+    save();
+    renderAll();
+    toast(tr('quick.saved'), () => {
+      if (before) data.days[today] = before; else delete data.days[today];
+      save();
+      renderAll();
+    });
+  }
+
+  let toastTimer;
+  function toast(message, undo) {
+    $('toast')?.remove();
+    clearTimeout(toastTimer);
+    const t = el('div', { class: 'toast', id: 'toast', role: 'status' }, el('span', {}, message));
+    if (undo) t.append(el('button', { class: 'link-btn', onclick: () => { t.remove(); undo(); } }, tr('quick.undo')));
+    document.body.append(t);
+    toastTimer = setTimeout(() => t.remove(), 5000);
   }
 
   function renderPhase(s) {
