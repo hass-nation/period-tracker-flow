@@ -36,6 +36,7 @@ Period data is some of the most personal health information there is. Many popul
 - 🔐 **Encrypted with your PIN**: set a PIN and your data is stored encrypted (AES-256-GCM), with auto-lock after 5 minutes
 - 💾 **Backups**: export to a file and import on a new device; you own the file
 - 📴 **Works offline**: install it to your home screen like a regular app
+- 🔢 **Icon badge & shortcuts**: optionally show days until your period on the app icon; long-press the icon for "Log today"
 - 🌙 **Dark mode**: follows your phone's setting
 - ♿ **Accessible**: keyboard and screen reader friendly
 - 🪶 **Tiny**: no frameworks, no build step, no dependencies
