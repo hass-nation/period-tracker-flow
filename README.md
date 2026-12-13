@@ -8,7 +8,7 @@
 
 No account. No server. No ads. No tracking. Ever.
 
-[**Open the app →**](https://hass-nation.github.io/period-tracker-flo/) · [Report a bug](https://github.com/hass-nation/period-tracker-flo/issues) · [Suggest a feature](https://github.com/hass-nation/period-tracker-flo/issues)
+[**Open the app →**](https://hass-nation.github.io/period-tracker-flow/) · [Report a bug](https://github.com/hass-nation/period-tracker-flow/issues) · [Suggest a feature](https://github.com/hass-nation/period-tracker-flow/issues)
 
 <img src="docs/today.png" width="240" alt="Calendar with logged periods, predictions and fertile window">
 <img src="docs/log.png" width="240" alt="Logging flow, symptoms and mood for a day">
@@ -36,7 +36,7 @@ Period data is some of the most personal health information there is. Many popul
 
 ## Install it on your phone
 
-1. Open **https://hass-nation.github.io/period-tracker-flo/**
+1. Open **https://hass-nation.github.io/period-tracker-flow/**
 2. **iPhone (Safari):** tap Share → **Add to Home Screen**
    **Android (Chrome):** tap ⋮ → **Install app**
 
@@ -54,8 +54,8 @@ The PIN lock is a privacy screen, not encryption: someone with full access to yo
 No install needed. Clone it and serve the folder:
 
 ```bash
-git clone https://github.com/hass-nation/period-tracker-flo.git
-cd period-tracker-flo
+git clone https://github.com/hass-nation/period-tracker-flow.git
+cd period-tracker-flow
 python3 -m http.server 8000
 ```
 
