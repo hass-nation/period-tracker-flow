@@ -38,6 +38,7 @@ Period data is some of the most personal health information there is. Many popul
 - 📴 **Works offline**: install it to your home screen like a regular app
 - ⏰ **Reminders**: add predicted periods to your phone's calendar with an alarm, with discreet titles if you want them
 - 🔢 **Icon badge & shortcuts**: optionally show days until your period on the app icon; long-press the icon for "Log today"
+- 🌍 **In your language**: English, Español, Français and Português, picked automatically from your phone
 - 🌙 **Dark mode**: follows your phone's setting
 - ♿ **Accessible**: keyboard and screen reader friendly
 - 🪶 **Tiny**: no frameworks, no build step, no dependencies
@@ -75,17 +76,22 @@ Then open http://localhost:8000. Run the tests with `node --test`.
 | `style.css` | Styles, including dark mode |
 | `cycle.js` | Cycle math and predictions (pure functions, tested) |
 | `app.js` | UI, storage, PIN lock, backups |
+| `i18n.js` | Translations |
 | `vault.js` | Encryption with the PIN (Web Crypto) |
 | `reminders.js` | Builds the calendar file for reminders |
 | `sw.js` | Offline support |
-| `test/` | Tests for the cycle math, encryption and reminders |
+| `test/` | Tests for the cycle math, encryption, reminders and translations |
 
 ## Roadmap
 
-- [ ] Translations (help wanted!)
 - [ ] Encrypted sync between your own devices
 
 ## Contributing
+
+### Add a language 🌍
+
+All text lives in [`i18n.js`](i18n.js). Copy the `en` block, translate the values (keep the keys and the `{placeholders}`), add your language to `LANGS`, and run `node --test`: a test checks that nothing is missing. Native speakers reviewing the existing Spanish, French and Portuguese are very welcome too.
+
 
 Pull requests are welcome, especially translations, accessibility fixes and design ideas. Please keep the core rule: **user data never leaves the device.** No analytics, no third-party scripts, no remote fonts.
 

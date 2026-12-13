@@ -7,34 +7,29 @@
   const ENC_KEY = 'flow.v1.enc';  // encrypted data, when a PIN is set
   const LEGACY_PIN_KEY = 'flow.pin'; // PIN hash from the first version (no encryption)
   const AUTO_LOCK_MS = 5 * 60 * 1000;
+  const LANG_KEY = 'flow.lang'; // language choice; kept outside the (maybe encrypted) data so the lock screen is translated too
   const C = window.Cycle;
   const V = window.Vault;
+  const I18n = window.I18n;
+  const tr = I18n.t;
 
-  const FLOWS = [
-    { id: '', label: 'None' },
-    { id: 'spotting', label: 'Spotting' },
-    { id: 'light', label: 'Light' },
-    { id: 'medium', label: 'Medium' },
-    { id: 'heavy', label: 'Heavy' },
-  ];
-  const SYMPTOMS = ['Cramps', 'Headache', 'Bloating', 'Back pain', 'Tender breasts', 'Acne',
-    'Fatigue', 'Nausea', 'Cravings', 'Insomnia', 'Dizziness'];
-  const DISCHARGE = [
-    { id: 'dry', label: 'Dry' }, { id: 'sticky', label: 'Sticky' }, { id: 'creamy', label: 'Creamy' },
-    { id: 'watery', label: 'Watery' }, { id: 'egg-white', label: 'Egg white' }, { id: 'unusual', label: 'Unusual' },
-  ];
-  const SEX = [{ id: 'protected', label: 'Protected' }, { id: 'unprotected', label: 'Unprotected' }, { id: 'none', label: 'None' }];
-  const TESTS = [{ id: 'negative', label: 'Negative' }, { id: 'positive', label: 'Positive' }];
+  // Saved data keeps these English ids; only the labels are translated.
+  const opts = (prefix, ids) => ids.map((id) => ({ id, label: () => tr(prefix + (id || 'none')) }));
+  const FLOWS = opts('flow.', ['', 'spotting', 'light', 'medium', 'heavy']);
+  const SYMPTOMS = opts('sym.', ['Cramps', 'Headache', 'Bloating', 'Back pain', 'Tender breasts', 'Acne',
+    'Fatigue', 'Nausea', 'Cravings', 'Insomnia', 'Dizziness']);
+  const DISCHARGE = opts('dis.', ['dry', 'sticky', 'creamy', 'watery', 'egg-white', 'unusual']);
+  const SEX = opts('sex.', ['protected', 'unprotected', 'none']);
+  const TESTS = opts('test.', ['negative', 'positive']);
+  const MOODS = [['😊 Happy', 'happy'], ['😌 Calm', 'calm'], ['😐 Okay', 'okay'], ['😢 Sad', 'sad'], ['😠 Irritable', 'irritable'],
+    ['😰 Anxious', 'anxious'], ['🥱 Tired', 'tired'], ['💪 Energetic', 'energetic']]
+    .map(([id, key]) => ({ id, label: () => `${id.split(' ')[0]} ${tr('mood.' + key)}` }));
+  const symLabel = (id) => (I18n.STRINGS.en['sym.' + id] ? tr('sym.' + id) : id);
+  const flowLabel = (id) => tr('flow.' + id);
+  const testLabel = (id) => tr('test.' + id);
 
   // What each phase means, in plain words. Shown on the Today tab.
-  const PHASES = {
-    menstrual: { icon: '🩸', name: 'Period', text: 'The lining of the uterus is shedding. Cramps and tiredness are common; heat, rest and gentle movement can help.' },
-    follicular: { icon: '🌱', name: 'Follicular phase', text: 'Hormones are rising as the body prepares to release an egg. Many people feel their energy and mood lift.' },
-    fertile: { icon: '🌸', name: 'Fertile window (estimate)', text: 'Ovulation is likely around now. You may notice clear, stretchy discharge. Pregnancy is most likely in these days.' },
-    luteal: { icon: '🍂', name: 'Luteal phase', text: 'After ovulation, progesterone rises. PMS symptoms like bloating, cravings or mood changes can show up near the end.' },
-    late: { icon: '⏳', name: 'Period is late', text: 'Stress, illness, travel and changes in sleep or weight can all delay a period. If pregnancy is possible, a test is most accurate from the first day of a missed period.' },
-  };
-  const MOODS = ['😊 Happy', '😌 Calm', '😐 Okay', '😢 Sad', '😠 Irritable', '😰 Anxious', '🥱 Tired', '💪 Energetic'];
+  const PHASE_ICONS = { menstrual: '🩸', follicular: '🌱', fertile: '🌸', luteal: '🍂', late: '⏳' };
 
   const DEFAULTS = { days: {}, settings: { cycleLength: 28, periodLength: 5, tempUnit: 'C' } };
 
@@ -85,9 +80,9 @@
 
   function formatDate(iso, opts) {
     const [y, m, d] = iso.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString(undefined, opts || { weekday: 'long', month: 'long', day: 'numeric' });
+    return new Date(y, m - 1, d).toLocaleDateString(I18n.lang, opts || { weekday: 'long', month: 'long', day: 'numeric' });
   }
-  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const daysText = (n) => tr('days', { n });
 
   // Temperatures are stored in °C and shown in the user's unit.
   const toUnit = (c) => (data.settings.tempUnit === 'F' ? c * 9 / 5 + 32 : c);
@@ -138,23 +133,23 @@
     $('lock-form').onsubmit = async (e) => {
       e.preventDefault();
       button.disabled = true;
-      button.textContent = 'Unlocking…';
+      button.textContent = tr('lock.unlocking');
       try {
         await unlock($('lock-pin').value);
         $('lock').hidden = true;
         $('lock-pin').value = '';
         start();
       } catch {
-        $('lock-error').textContent = 'Wrong PIN. Try again.';
+        $('lock-error').textContent = tr('lock.wrong');
         $('lock-pin').select();
       } finally {
         button.disabled = false;
-        button.textContent = 'Unlock';
+        button.textContent = tr('lock.unlock');
       }
     };
     $('forgot-pin').onclick = () => {
-      if (!confirm('Without the PIN your data cannot be decrypted. Delete everything and start over?')) return;
-      if (!confirm('Are you sure? This cannot be undone.')) return;
+      if (!confirm(tr('lock.forgotConfirm'))) return;
+      if (!confirm(tr('lock.sure'))) return;
       for (const k of [STORAGE_KEY, ENC_KEY, LEGACY_PIN_KEY]) localStorage.removeItem(k);
       location.reload();
     };
@@ -165,32 +160,32 @@
     box.replaceChildren();
     if (hasPin()) {
       box.append(
-        el('button', { class: 'btn', onclick: () => location.reload() }, 'Lock now'),
+        el('button', { class: 'btn', onclick: () => location.reload() }, tr('pin.lockNow')),
         el('button', { class: 'btn', onclick: async () => {
-          const pin = prompt('Choose a new PIN or passphrase (at least 4 characters):');
+          const pin = prompt(tr('pin.newPrompt'));
           if (pin == null) return;
-          if (pin.length < 4) return alert('Use at least 4 characters.');
-          if (prompt('Type it again to confirm:') !== pin) return alert("They didn't match.");
+          if (pin.length < 4) return alert(tr('pin.tooShort'));
+          if (prompt(tr('pin.again')) !== pin) return alert(tr('pin.mismatch'));
           await saving;
           await enablePin(pin);
-          alert('PIN changed.');
-        } }, 'Change PIN'),
+          alert(tr('pin.changed'));
+        } }, tr('pin.change')),
         el('button', { class: 'btn', onclick: async () => {
-          if (!confirm('Turn off the PIN? Your data will be stored without encryption.')) return;
+          if (!confirm(tr('pin.offConfirm'))) return;
           await saving;
           disablePin();
           renderPinControls();
-        } }, 'Turn off PIN'),
+        } }, tr('pin.off')),
       );
     } else {
       box.append(el('button', { class: 'btn', onclick: async () => {
-        const pin = prompt('Choose a PIN or passphrase (at least 4 characters).\n\nIf you forget it, your data cannot be recovered, so export a backup first.');
+        const pin = prompt(tr('pin.setPrompt'));
         if (pin == null) return;
-        if (pin.length < 4) return alert('Use at least 4 characters.');
-        if (prompt('Type it again to confirm:') !== pin) return alert("They didn't match.");
+        if (pin.length < 4) return alert(tr('pin.tooShort'));
+        if (prompt(tr('pin.again')) !== pin) return alert(tr('pin.mismatch'));
         await enablePin(pin);
         renderPinControls();
-      } }, 'Set a PIN'));
+      } }, tr('pin.set')));
     }
   }
 
@@ -204,41 +199,41 @@
     renderPhase(s);
     if (s.state === 'empty') {
       box.append(
-        el('p', { class: 'big' }, 'Welcome to Flow 🌙'),
-        el('p', {}, 'Tap the first day of your last period in the calendar and set its flow level. Predictions appear once you have logged one period.'),
+        el('p', { class: 'big' }, tr('status.welcome')),
+        el('p', {}, tr('status.welcomeText')),
       );
       return;
     }
 
     if (s.state === 'period') {
-      box.append(el('p', { class: 'big' }, `Period: day ${s.periodDay}`));
+      box.append(el('p', { class: 'big' }, tr('status.periodDay', { n: s.periodDay })));
     } else if (s.state === 'late') {
-      box.append(el('p', { class: 'big' }, `Period is ${plural(s.lateBy, 'day')} late`));
+      box.append(el('p', { class: 'big' }, tr('status.late', { n: s.lateBy })));
     } else if (s.daysUntil === 0) {
-      box.append(el('p', { class: 'big' }, 'Period may start today'));
+      box.append(el('p', { class: 'big' }, tr('status.today')));
     } else {
-      box.append(el('p', { class: 'big' }, `Period in ~${plural(s.daysUntil, 'day')}`));
+      box.append(el('p', { class: 'big' }, tr('status.in', { n: s.daysUntil })));
     }
 
-    const bits = [`Cycle day ${s.cycleDay}`];
-    if (s.nextStart && s.state !== 'late') bits.push(`next expected ${formatDate(s.nextStart, { month: 'short', day: 'numeric' })}`);
+    const bits = [tr('status.cycleDay', { n: s.cycleDay })];
+    if (s.nextStart && s.state !== 'late') bits.push(tr('status.next', { date: formatDate(s.nextStart, { month: 'short', day: 'numeric' }) }));
     box.append(el('p', {}, bits.join(' · ')));
   }
 
   function renderPhase(s) {
     const box = $('phase');
-    const info = PHASES[s.phase];
-    box.hidden = !info;
-    if (!info) return;
+    const icon = PHASE_ICONS[s.phase];
+    box.hidden = !icon;
+    if (!icon) return;
     box.replaceChildren(
-      el('p', { class: 'phase-name' }, el('span', { 'aria-hidden': 'true' }, info.icon + ' '), info.name),
-      el('p', { class: 'muted' }, info.text),
+      el('p', { class: 'phase-name' }, el('span', { 'aria-hidden': 'true' }, icon + ' '), tr('phase.' + s.phase)),
+      el('p', { class: 'muted' }, tr(`phase.${s.phase}.text`)),
     );
   }
 
   // ---------- Calendar ----------
   function renderCalendar() {
-    const label = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const label = new Date(viewYear, viewMonth, 1).toLocaleDateString(I18n.lang, { month: 'long', year: 'numeric' });
     $('month-label').textContent = label;
 
     const p = C.predict(data.days, data.settings, today, 4);
@@ -264,15 +259,15 @@
       if (periodDays.has(iso) || entry?.flow === 'spotting') {
         classes.push(entry?.flow === 'spotting' ? 'spotting' : 'period');
         if (entry?.flow) classes.push('flow-' + entry.flow);
-        notes.push(entry?.flow ? `${entry.flow} flow` : 'period');
+        notes.push(entry?.flow ? tr('cell.flow', { flow: flowLabel(entry.flow) }) : tr('cell.period'));
       } else if (iso > today && p.predicted.has(iso)) {
-        classes.push('predicted'); notes.push('predicted period');
+        classes.push('predicted'); notes.push(tr('cell.predicted'));
       } else if (iso >= today && p.fertile.has(iso)) {
-        classes.push('fertile'); notes.push(p.ovulation.has(iso) ? 'estimated ovulation' : 'fertile window estimate');
+        classes.push('fertile'); notes.push(tr(p.ovulation.has(iso) ? 'cell.ovulation' : 'cell.fertile'));
       }
       if (p.ovulation.has(iso) && iso >= today) classes.push('ovulation');
-      if (hasLog(entry)) { classes.push('has-log'); notes.push('notes logged'); }
-      if (iso === today) { classes.push('today'); notes.push('today'); }
+      if (hasLog(entry)) { classes.push('has-log'); notes.push(tr('cell.logged')); }
+      if (iso === today) { classes.push('today'); notes.push(tr('cell.today')); }
       if (iso > today) classes.push('future');
 
       grid.append(el('button', {
@@ -298,8 +293,8 @@
   function chipGroup(container, items, isOn, toggle, single) {
     container.replaceChildren();
     for (const item of items) {
-      const id = typeof item === 'string' ? item : item.id;
-      const label = typeof item === 'string' ? item : item.label;
+      const { id } = item;
+      const label = item.label();
       const b = el('button', {
         type: 'button',
         class: 'chip' + (isOn(id) ? ' on' : ''),
@@ -333,7 +328,7 @@
     $('temp').value = draft.temp != null ? toUnit(draft.temp).toFixed(2) : '';
     $('pill').checked = draft.pill;
     $('more-tracking').open = !!(draft.temp != null || draft.discharge || draft.sex || draft.test || draft.pill);
-    $('editor-title').textContent = iso === today ? `Today, ${formatDate(iso, { month: 'long', day: 'numeric' })}` : formatDate(iso);
+    $('editor-title').textContent = iso === today ? tr('editor.today', { date: formatDate(iso, { month: 'long', day: 'numeric' }) }) : formatDate(iso);
     $('note').value = draft.note;
     renderEditor();
     $('editor').showModal();
@@ -366,16 +361,16 @@
     box.replaceChildren();
     const tile = (value, label) => el('div', { class: 'stat' }, el('strong', {}, value), el('span', {}, label));
     box.append(
-      tile(`${s.cycleLength} days`, s.basedOnHistory ? 'Average cycle' : 'Cycle (from settings)'),
-      tile(`${s.periodLength} days`, s.periods.length ? 'Average period' : 'Period (from settings)'),
-      tile(String(s.periods.length), 'Periods logged'),
-      tile(s.shortest == null ? '–' : s.shortest === s.longest ? `${s.shortest}` : `${s.shortest}–${s.longest}`, 'Cycle range (days)'),
+      tile(daysText(s.cycleLength), tr(s.basedOnHistory ? 'ins.avgCycle' : 'ins.cycleSettings')),
+      tile(daysText(s.periodLength), tr(s.periods.length ? 'ins.avgPeriod' : 'ins.periodSettings')),
+      tile(String(s.periods.length), tr('ins.logged')),
+      tile(s.shortest == null ? '–' : s.shortest === s.longest ? `${s.shortest}` : `${s.shortest}–${s.longest}`, tr('ins.range')),
     );
 
     const hist = $('history');
     hist.replaceChildren();
     if (!s.periods.length) {
-      hist.append(el('p', { class: 'muted' }, 'No periods logged yet.'));
+      hist.append(el('p', { class: 'muted' }, tr('ins.noPeriods')));
     } else {
       const list = el('ul', { class: 'history' });
       // cycleLengths[i - 1] is the gap from period i - 1 to period i, so it belongs to period i.
@@ -386,7 +381,7 @@
         bar.style.width = cycle ? Math.min(100, (cycle / 45) * 100) + '%' : '0';
         list.append(el('li', {},
           el('span', { class: 'when' }, formatDate(p.start, { month: 'short', day: 'numeric', year: 'numeric' })),
-          el('span', { class: 'meta' }, `${p.length}-day period${cycle ? ` · ${cycle}-day cycle before` : ''}`),
+          el('span', { class: 'meta' }, tr('ins.periodLen', { n: p.length }) + (cycle ? ` · ${tr('ins.cycleBefore', { n: cycle })}` : '')),
           bar,
         ));
       });
@@ -400,8 +395,8 @@
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const ts = $('top-symptoms');
     ts.replaceChildren(top.length
-      ? el('ul', { class: 'tags' }, ...top.map(([k, v]) => el('li', {}, `${k} `, el('b', {}, `×${v}`))))
-      : el('p', { class: 'muted' }, 'Log symptoms to see patterns here.'));
+      ? el('ul', { class: 'tags' }, ...top.map(([k, v]) => el('li', {}, `${symLabel(k)} `, el('b', {}, `×${v}`))))
+      : el('p', { class: 'muted' }, tr('ins.noSymptoms')));
   }
 
   // ---------- Doctor report ----------
@@ -421,18 +416,18 @@
 
     r.append(
       el('header', {},
-        el('h1', {}, 'Menstrual cycle summary'),
-        el('p', {}, `${short(since)} – ${short(today)} · created ${short(today)} with Flow`)),
+        el('h1', {}, tr('rep.title')),
+        el('p', {}, `${short(since)} – ${short(today)} · ${tr('rep.created', { date: short(today) })}`)),
     );
 
     const facts = [
-      ['Average cycle length', s.basedOnHistory ? `${s.cycleLength} days` : 'Not enough data'],
-      ['Shortest – longest cycle', recentCycles.length ? `${Math.min(...recentCycles)} – ${Math.max(...recentCycles)} days` : '–'],
-      ['Average period length', s.periods.length ? `${s.periodLength} days` : '–'],
-      ['Periods in this time', String(periods.length)],
-      ['Last period started', s.periods.length ? short(s.periods[s.periods.length - 1].start) : '–'],
+      [tr('rep.avgCycle'), s.basedOnHistory ? daysText(s.cycleLength) : tr('rep.notEnough')],
+      [tr('rep.range'), recentCycles.length ? `${Math.min(...recentCycles)} – ${daysText(Math.max(...recentCycles))}` : '–'],
+      [tr('rep.avgPeriod'), s.periods.length ? daysText(s.periodLength) : '–'],
+      [tr('rep.count'), String(periods.length)],
+      [tr('rep.last'), s.periods.length ? short(s.periods[s.periods.length - 1].start) : '–'],
     ];
-    r.append(el('h2', {}, 'Overview'), el('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])));
+    r.append(el('h2', {}, tr('rep.overview')), el('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])));
 
     if (periods.length) {
       const rows = periods.slice().reverse().map((p) => {
@@ -443,12 +438,12 @@
         }
         return el('tr', {},
           el('td', {}, short(p.start)),
-          el('td', {}, `${p.length} days`),
-          el('td', {}, heaviest ? heaviest[0].toUpperCase() + heaviest.slice(1) : '–'),
-          el('td', {}, p.cycle != null ? `${p.cycle} days` : 'Current'));
+          el('td', {}, daysText(p.length)),
+          el('td', {}, heaviest ? flowLabel(heaviest) : '–'),
+          el('td', {}, p.cycle != null ? daysText(p.cycle) : tr('rep.current')));
       });
-      r.append(el('h2', {}, 'Periods'), el('table', {},
-        el('thead', {}, el('tr', {}, el('th', {}, 'Started'), el('th', {}, 'Length'), el('th', {}, 'Heaviest flow'), el('th', {}, 'Cycle length'))),
+      r.append(el('h2', {}, tr('rep.periods')), el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, tr('rep.started')), el('th', {}, tr('rep.length')), el('th', {}, tr('rep.heaviest')), el('th', {}, tr('rep.cycleLength')))),
         el('tbody', {}, ...rows)));
     }
 
@@ -463,35 +458,35 @@
     }
     const symRows = Object.entries(sym).sort((a, b) => b[1].total - a[1].total);
     if (symRows.length) {
-      r.append(el('h2', {}, 'Symptoms'), el('table', {},
-        el('thead', {}, el('tr', {}, el('th', {}, 'Symptom'), el('th', {}, 'Days logged'), el('th', {}, 'During a period'))),
-        el('tbody', {}, ...symRows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, String(v.total)), el('td', {}, String(v.period)))))));
+      r.append(el('h2', {}, tr('rep.symptoms')), el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, tr('rep.symptom')), el('th', {}, tr('rep.daysLogged')), el('th', {}, tr('rep.duringPeriod')))),
+        el('tbody', {}, ...symRows.map(([k, v]) => el('tr', {}, el('td', {}, symLabel(k)), el('td', {}, String(v.total)), el('td', {}, String(v.period)))))));
     }
 
     const other = [];
     const tests = inRange.filter((d) => data.days[d].test);
-    if (tests.length) other.push(`Pregnancy tests: ${tests.map((d) => `${data.days[d].test} (${short(d)})`).join(', ')}`);
+    if (tests.length) other.push(tr('rep.tests', { list: tests.map((d) => `${testLabel(data.days[d].test)} (${short(d)})`).join(', ') }));
     const unusual = inRange.filter((d) => data.days[d].discharge === 'unusual');
-    if (unusual.length) other.push(`Unusual discharge on ${plural(unusual.length, 'day')}: ${unusual.map(short).join(', ')}`);
+    if (unusual.length) other.push(tr('rep.unusual', { n: unusual.length, list: unusual.map(short).join(', ') }));
     const heavy = inRange.filter((d) => data.days[d].flow === 'heavy');
-    if (heavy.length) other.push(`Heavy flow on ${plural(heavy.length, 'day')}`);
+    if (heavy.length) other.push(tr('rep.heavy', { n: heavy.length }));
     const spotting = inRange.filter((d) => data.days[d].flow === 'spotting' && !periodDays.has(d));
-    if (spotting.length) other.push(`Spotting between periods on ${plural(spotting.length, 'day')}: ${spotting.map(short).join(', ')}`);
+    if (spotting.length) other.push(tr('rep.spotting', { n: spotting.length, list: spotting.map(short).join(', ') }));
     const pills = inRange.filter((d) => data.days[d].pill);
-    if (pills.length) other.push(`Pill/medication logged on ${plural(pills.length, 'day')}`);
-    if (other.length) r.append(el('h2', {}, 'Other things logged'), el('ul', {}, ...other.map((t) => el('li', {}, t))));
+    if (pills.length) other.push(tr('rep.pills', { n: pills.length }));
+    if (other.length) r.append(el('h2', {}, tr('rep.other')), el('ul', {}, ...other.map((t) => el('li', {}, t))));
 
     if (includeNotes) {
       const notes = inRange.filter((d) => data.days[d].note);
-      if (notes.length) r.append(el('h2', {}, 'Notes'), el('ul', {}, ...notes.map((d) => el('li', {}, el('b', {}, short(d) + ': '), data.days[d].note))));
+      if (notes.length) r.append(el('h2', {}, tr('rep.notes')), el('ul', {}, ...notes.map((d) => el('li', {}, el('b', {}, short(d) + ': '), data.days[d].note))));
     }
 
-    r.append(el('footer', {}, 'Self-reported data from the Flow app. Cycle estimates are based on averages and are not a diagnosis.'));
+    r.append(el('footer', {}, tr('rep.footer')));
   }
 
   function printReport() {
     const includeNotes = Object.values(data.days).some((d) => d.note)
-      && confirm('Include your written notes in the report?\n\nOK = include notes, Cancel = leave them out');
+      && confirm(tr('rep.includeNotes'));
     buildReport(includeNotes);
     window.print();
   }
@@ -508,7 +503,7 @@
       if (data.days[d]?.temp != null) points.push({ date: d, day: C.diffDays(from, d) + 1, c: data.days[d].temp });
     }
     if (points.length < 2) {
-      box.append(el('p', { class: 'muted' }, 'Log your temperature right after waking (under “More” when logging a day). After a few days you’ll see a chart here. A rise that holds for 3+ days usually means ovulation has happened.'));
+      box.append(el('p', { class: 'muted' }, tr('chart.empty')));
       return;
     }
 
@@ -528,7 +523,7 @@
     };
 
     const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'temp-svg', tabindex: '0',
-      'aria-label': `Basal temperature for ${points.length} days this cycle, from ${fmtTemp(Math.min(...points.map((p) => p.c)))} to ${fmtTemp(Math.max(...points.map((p) => p.c)))}. Use the arrow keys to read each day, or open the table below.` });
+      'aria-label': tr('chart.label', { n: points.length, min: fmtTemp(Math.min(...points.map((p) => p.c))), max: fmtTemp(Math.max(...points.map((p) => p.c))) }) });
 
     // Period days in this cycle, as a soft band at the bottom.
     if (last) {
@@ -545,7 +540,7 @@
     // X labels: cycle days.
     for (const [d, anchor] of [[1, 'start'], [Math.round(maxDay / 2), 'middle'], [maxDay, 'end']]) {
       const t = svg('text', { x: x(d), y: H - 8, 'text-anchor': anchor, class: 'axis' });
-      t.textContent = `Day ${d}`;
+      t.textContent = tr('chart.day', { n: d });
       root.append(t);
     }
     // Line and dots.
@@ -557,7 +552,7 @@
     const ring = svg('circle', { r: 6, class: 'ring', visibility: 'hidden' });
     root.append(cross, ring);
     const tip = el('div', { class: 'tip', hidden: true, role: 'status' });
-    const hint = el('p', { class: 'chart-hint', 'aria-hidden': 'true' }, 'Touch the chart to see each day’s temperature');
+    const hint = el('p', { class: 'chart-hint', 'aria-hidden': 'true' }, tr('chart.hint'));
     let active = -1;
     const show = (i) => {
       active = i;
@@ -565,7 +560,7 @@
       const px = x(p.day), py = y(toUnit(p.c));
       cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
       ring.setAttribute('cx', px); ring.setAttribute('cy', py); ring.setAttribute('visibility', 'visible');
-      tip.replaceChildren(el('strong', {}, fmtTemp(p.c)), el('span', {}, `Day ${p.day} · ${formatDate(p.date, { month: 'short', day: 'numeric' })}`));
+      tip.replaceChildren(el('strong', {}, fmtTemp(p.c)), el('span', {}, `${tr('chart.day', { n: p.day })} · ${formatDate(p.date, { month: 'short', day: 'numeric' })}`));
       tip.hidden = false;
       hint.hidden = true;
       tip.style.left = `${Math.min(80, Math.max(20, (px / W) * 100))}%`;
@@ -592,10 +587,10 @@
     wrap.append(hint, root, tip);
 
     const table = el('table', {},
-      el('thead', {}, el('tr', {}, el('th', {}, 'Cycle day'), el('th', {}, 'Date'), el('th', {}, 'Temperature'))),
+      el('thead', {}, el('tr', {}, el('th', {}, tr('chart.cycleDay')), el('th', {}, tr('chart.date')), el('th', {}, tr('chart.temperature')))),
       el('tbody', {}, ...points.map((p) => el('tr', {},
         el('td', {}, String(p.day)), el('td', {}, formatDate(p.date, { month: 'short', day: 'numeric' })), el('td', {}, fmtTemp(p.c))))));
-    box.append(wrap, el('details', { class: 'table-view' }, el('summary', {}, 'Show as a table'), table));
+    box.append(wrap, el('details', { class: 'table-view' }, el('summary', {}, tr('chart.table')), table));
   }
 
   // ---------- Settings ----------
@@ -631,17 +626,17 @@
       try {
         const parsed = JSON.parse(await file.text());
         if (!parsed.days || typeof parsed.days !== 'object') throw new Error('bad file');
-        if (!confirm('Replace the data on this device with this backup?')) return;
+        if (!confirm(tr('data.replace'))) return;
         data = { days: parsed.days, settings: { ...DEFAULTS.settings, ...parsed.settings } };
         save(); bindSettings(); renderAll();
-        alert('Backup imported.');
+        alert(tr('data.imported'));
       } catch {
-        alert("That file isn't a Flow backup.");
+        alert(tr('data.badFile'));
       }
     };
 
     $('wipe').onclick = async () => {
-      if (!confirm('Delete every entry on this device, and the PIN? This cannot be undone. Export a backup first if you want to keep it.')) return;
+      if (!confirm(tr('data.wipeConfirm'))) return;
       await saving;
       vault = null;
       for (const k of [STORAGE_KEY, ENC_KEY, LEGACY_PIN_KEY]) localStorage.removeItem(k);
@@ -676,8 +671,9 @@
       daysBefore: Number($('rem-days').value),
       discreet: $('rem-discreet').checked,
       fertile: $('rem-fertile').checked,
+      titles: { period: tr('ics.period'), fertile: tr('ics.fertile'), discreet: tr('ics.discreet'), periodDesc: tr('ics.periodDesc'), fertileDesc: tr('ics.fertileDesc') },
     });
-    if (!ics) return alert('Log at least one period first, so Flow can predict the next ones.');
+    if (!ics) return alert(tr('set.remNoData'));
     const file = new File([ics], 'flow-reminders.ics', { type: 'text/calendar' });
     // On phones, the share sheet can hand the file straight to the Calendar app.
     if (navigator.canShare?.({ files: [file] })) {
@@ -728,6 +724,7 @@
     });
 
     bindSettings();
+    bindLanguage();
     renderAll();
 
     // Home-screen shortcut: long-press the icon → "Log today".
@@ -745,6 +742,36 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
+  // ---------- Language ----------
+  function applyLanguage() {
+    I18n.setLang(I18n.pick(localStorage.getItem(LANG_KEY), navigator.languages || [navigator.language]));
+    I18n.translatePage(document);
+    // Weekday headers, Monday first (Jan 1, 2024 was a Monday).
+    $('weekdays').replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map((i) =>
+      el('span', {}, new Date(2024, 0, 1 + i).toLocaleDateString(I18n.lang, { weekday: 'short' }))));
+    for (const o of document.querySelectorAll('#rem-days option[data-days]')) {
+      o.textContent = tr('set.daysBefore', { n: Number(o.dataset.days) });
+    }
+  }
+
+  function bindLanguage() {
+    const select = $('set-lang');
+    select.replaceChildren(
+      el('option', { value: '' }, tr('set.auto')),
+      ...Object.entries(I18n.LANGS).map(([code, name]) => el('option', { value: code, lang: code }, name)),
+    );
+    select.value = localStorage.getItem(LANG_KEY) || '';
+    select.onchange = () => {
+      if (select.value) localStorage.setItem(LANG_KEY, select.value);
+      else localStorage.removeItem(LANG_KEY);
+      applyLanguage();
+      bindLanguage();
+      renderPinControls();
+      renderAll();
+    };
+  }
+
+  applyLanguage();
   if (hasPin()) startLocked();
   else start();
 })();

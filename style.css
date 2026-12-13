@@ -214,7 +214,8 @@ nav.bottom button.active { color: var(--accent); background: var(--accent-soft);
 .more { border-top: 1px solid var(--line); padding-top: 10px; margin-bottom: 10px; }
 .more summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: 32px; display: flex; align-items: center; }
 .more[open] summary { margin-bottom: 8px; }
-.check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; line-height: 1.3; }
+.check input { flex-shrink: 0; }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }
 select {
   font: inherit; color: var(--text); background: var(--bg);

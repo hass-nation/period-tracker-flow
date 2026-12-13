@@ -16,21 +16,21 @@
   <div id="lock" class="lock" hidden>
     <div class="lock-box">
       <img src="icon.svg" alt="" width="56" height="56">
-      <h1>Flow is locked</h1>
+      <h1 data-i18n="lock.title">Flow is locked</h1>
       <form id="lock-form">
         <label for="lock-pin" class="sr-only">PIN</label>
-        <input id="lock-pin" type="password" autocomplete="current-password" placeholder="Enter PIN" required>
-        <button type="submit" class="btn primary">Unlock</button>
+        <input id="lock-pin" type="password" autocomplete="current-password" placeholder="Enter PIN" data-i18n-attr="placeholder:lock.placeholder" required>
+        <button type="submit" class="btn primary" data-i18n="lock.unlock">Unlock</button>
         <p id="lock-error" class="error" role="alert"></p>
       </form>
-      <button type="button" class="link-btn" id="forgot-pin">Forgot your PIN?</button>
+      <button type="button" class="link-btn" id="forgot-pin" data-i18n="lock.forgot">Forgot your PIN?</button>
     </div>
   </div>
 
   <div id="app" class="app" hidden>
     <header class="top">
       <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><span>Flow</span></div>
-      <span class="badge" title="Nothing you enter is sent anywhere">🔒 On this device only</span>
+      <span class="badge" title="Nothing you enter is sent anywhere" data-i18n="badge.local" data-i18n-attr="title:badge.localTitle">🔒 On this device only</span>
     </header>
 
     <main>
@@ -41,125 +41,130 @@
 
         <div class="card">
           <div class="cal-head">
-            <button class="icon-btn" id="prev-month" aria-label="Previous month">‹</button>
+            <button class="icon-btn" id="prev-month" aria-label="Previous month" data-i18n-attr="aria-label:cal.prev">‹</button>
             <h2 id="month-label"></h2>
-            <button class="icon-btn" id="next-month" aria-label="Next month">›</button>
+            <button class="icon-btn" id="next-month" aria-label="Next month" data-i18n-attr="aria-label:cal.next">›</button>
           </div>
-          <div class="cal-grid weekdays" aria-hidden="true">
-            <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
-          </div>
+          <div class="cal-grid weekdays" id="weekdays" aria-hidden="true"></div>
           <div class="cal-grid" id="calendar" role="grid"></div>
           <ul class="legend">
-            <li><i class="dot period"></i>Period</li>
-            <li><i class="dot predicted"></i>Predicted</li>
-            <li><i class="dot fertile"></i>Fertile window (estimate)</li>
-            <li><i class="dot logged"></i>Notes logged</li>
+            <li><i class="dot period"></i><span data-i18n="legend.period">Period</span></li>
+            <li><i class="dot predicted"></i><span data-i18n="legend.predicted">Predicted</span></li>
+            <li><i class="dot fertile"></i><span data-i18n="legend.fertile">Fertile window (estimate)</span></li>
+            <li><i class="dot logged"></i><span data-i18n="legend.logged">Notes logged</span></li>
           </ul>
         </div>
-        <button class="btn primary wide" id="log-today">Log today</button>
+        <button class="btn primary wide" id="log-today" data-i18n="today.log">Log today</button>
       </section>
 
       <!-- Insights tab -->
       <section id="tab-insights" class="tab" hidden aria-labelledby="nav-insights">
         <div class="card">
-          <h2>Your averages</h2>
+          <h2 data-i18n="ins.averages">Your averages</h2>
           <div class="stats" id="stats"></div>
         </div>
         <div class="card">
-          <h2>Temperature this cycle</h2>
+          <h2 data-i18n="ins.temp">Temperature this cycle</h2>
           <div id="temp-chart" class="chart"></div>
         </div>
         <div class="card">
-          <h2>Cycle history</h2>
+          <h2 data-i18n="ins.history">Cycle history</h2>
           <div id="history"></div>
         </div>
         <div class="card">
-          <h2>Most common symptoms</h2>
+          <h2 data-i18n="ins.symptoms">Most common symptoms</h2>
           <div id="top-symptoms"></div>
         </div>
         <div class="card">
-          <h2>Report for your doctor</h2>
-          <p class="muted">A one-page summary of the last 6 months: cycle lengths, periods, symptoms and tests. Print it or save it as a PDF.</p>
-          <button class="btn primary" id="make-report">Create report</button>
+          <h2 data-i18n="ins.report">Report for your doctor</h2>
+          <p class="muted" data-i18n="ins.reportText">A one-page summary of the last 6 months: cycle lengths, periods, symptoms and tests. Print it or save it as a PDF.</p>
+          <button class="btn primary" id="make-report" data-i18n="ins.reportBtn">Create report</button>
         </div>
       </section>
 
       <!-- Settings tab -->
       <section id="tab-settings" class="tab" hidden aria-labelledby="nav-settings">
         <div class="card">
-          <h2>Cycle defaults</h2>
-          <p class="muted">Used for predictions until you've logged a few cycles.</p>
-          <label class="field">Typical cycle length (days)
+          <label class="field"><span data-i18n="set.language">Language</span>
+            <select id="set-lang"></select>
+          </label>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="set.defaults">Cycle defaults</h2>
+          <p class="muted" data-i18n="set.defaultsText">Used for predictions until you've logged a few cycles.</p>
+          <label class="field"><span data-i18n="set.cycle">Typical cycle length (days)</span>
             <input type="number" id="set-cycle" min="15" max="60">
           </label>
-          <label class="field">Typical period length (days)
+          <label class="field"><span data-i18n="set.period">Typical period length (days)</span>
             <input type="number" id="set-period" min="1" max="14">
           </label>
-          <label class="field">Temperature unit
+          <label class="field"><span data-i18n="set.unit">Temperature unit</span>
             <select id="set-unit">
-              <option value="C">°C (Celsius)</option>
-              <option value="F">°F (Fahrenheit)</option>
+              <option value="C" data-i18n="set.celsius">°C (Celsius)</option>
+              <option value="F" data-i18n="set.fahrenheit">°F (Fahrenheit)</option>
             </select>
           </label>
         </div>
 
         <div class="card">
-          <h2>Reminders</h2>
-          <p class="muted">Add your next 6 predicted periods to your phone's calendar, with an alarm. Your calendar reminds you, even when Flow is closed.</p>
-          <label class="field">Remind me
+          <h2 data-i18n="set.reminders">Reminders</h2>
+          <p class="muted" data-i18n="set.remText">Add your next 6 predicted periods to your phone's calendar, with an alarm. Your calendar reminds you, even when Flow is closed.</p>
+          <label class="field"><span data-i18n="set.remindMe">Remind me</span>
             <select id="rem-days">
-              <option value="0">On the day</option>
-              <option value="1">1 day before</option>
-              <option value="2" selected>2 days before</option>
-              <option value="3">3 days before</option>
-              <option value="5">5 days before</option>
+              <option value="0" data-i18n="set.onDay">On the day</option>
+              <option value="1" data-days="1"></option>
+              <option value="2" selected data-days="2"></option>
+              <option value="3" data-days="3"></option>
+              <option value="5" data-days="5"></option>
             </select>
           </label>
-          <label class="check"><input type="checkbox" id="rem-discreet" checked> Discreet: call every event “Reminder”</label>
-          <label class="check"><input type="checkbox" id="rem-fertile"> Also add fertile windows (estimates)</label>
-          <div class="row"><button class="btn primary" id="rem-export">Add to my calendar</button></div>
-          <p class="muted small">Predictions change as you log. Add them again after each period, and delete the old events. Calendars that sync online will store these events in your account.</p>
+          <label class="check"><input type="checkbox" id="rem-discreet" checked> <span data-i18n="set.discreet">Discreet: call every event “Reminder”</span></label>
+          <label class="check"><input type="checkbox" id="rem-fertile"> <span data-i18n="set.remFertile">Also add fertile windows (estimates)</span></label>
+          <div class="row"><button class="btn primary" id="rem-export" data-i18n="set.remExport">Add to my calendar</button></div>
+          <p class="muted small" data-i18n="set.remNote">Predictions change as you log. Add them again after each period, and delete the old events. Calendars that sync online will store these events in your account.</p>
         </div>
 
         <div class="card" id="badge-card" hidden>
-          <h2>App icon</h2>
-          <label class="check"><input type="checkbox" id="set-badge"> Show days until my period on the app icon</label>
-          <p class="muted">Only a number is shown. Works when Flow is installed to your home screen, on phones and computers that support icon badges.</p>
+          <h2 data-i18n="set.icon">App icon</h2>
+          <label class="check"><input type="checkbox" id="set-badge"> <span data-i18n="set.badge">Show days until my period on the app icon</span></label>
+          <p class="muted" data-i18n="set.badgeText">Only a number is shown. Works when Flow is installed to your home screen, on phones and computers that support icon badges.</p>
         </div>
 
         <div class="card">
-          <h2>PIN lock &amp; encryption</h2>
-          <p class="muted">With a PIN, your data is encrypted on this device (AES-256) and Flow locks after 5 minutes in the background.
+          <h2 data-i18n="set.pin">PIN lock &amp; encryption</h2>
+          <p class="muted" data-i18n="set.pinText">With a PIN, your data is encrypted on this device (AES-256) and Flow locks after 5 minutes in the background.
             A longer PIN or passphrase is much harder to guess. <strong>If you forget it, the data can't be recovered</strong>, so keep a backup.</p>
           <div class="row" id="pin-controls"></div>
         </div>
 
         <div class="card">
-          <h2>Your data</h2>
-          <p class="muted">Flow keeps everything in this browser. Back it up to a file, or move it to another device.</p>
+          <h2 data-i18n="set.data">Your data</h2>
+          <p class="muted" data-i18n="set.dataText">Flow keeps everything in this browser. Back it up to a file, or move it to another device.</p>
           <div class="row">
-            <button class="btn" id="export">Export backup</button>
-            <label class="btn">Import backup<input type="file" id="import" accept="application/json" hidden></label>
+            <button class="btn" id="export" data-i18n="set.export">Export backup</button>
+            <label class="btn"><span data-i18n="set.import">Import backup</span><input type="file" id="import" accept="application/json" hidden></label>
           </div>
           <div class="row">
-            <button class="btn danger" id="wipe">Delete all data</button>
+            <button class="btn danger" id="wipe" data-i18n="set.wipe">Delete all data</button>
           </div>
         </div>
 
         <div class="card">
-          <h2>About</h2>
-          <p class="muted">Flow is free and open source. It is not affiliated with any company. It has no account, no server, no analytics and no ads.
+          <h2 data-i18n="set.about">About</h2>
+          <p class="muted" data-i18n="set.aboutText">Flow is free and open source. It is not affiliated with any company. It has no account, no server, no analytics and no ads.
             Predictions are estimates based on your past cycles. <strong>Do not use Flow as birth control.</strong>
             Talk to a doctor about anything that worries you.</p>
-          <p><a href="https://github.com/hass-nation/period-tracker-flow" target="_blank" rel="noopener">Source code on GitHub</a></p>
+          <p><a href="https://github.com/hass-nation/period-tracker-flow" target="_blank" rel="noopener" data-i18n="set.source">Source code on GitHub</a>
+            · <a href="https://github.com/hass-nation/period-tracker-flow/blob/main/i18n.js" target="_blank" rel="noopener" data-i18n="set.translate">Help translate Flow</a></p>
         </div>
       </section>
     </main>
 
-    <nav class="bottom" aria-label="Main">
-      <button id="nav-today" data-tab="today" class="active">📅<span>Today</span></button>
-      <button id="nav-insights" data-tab="insights">📊<span>Insights</span></button>
-      <button id="nav-settings" data-tab="settings">⚙️<span>Settings</span></button>
+    <nav class="bottom" aria-label="Main" data-i18n-attr="aria-label:nav.main">
+      <button id="nav-today" data-tab="today" class="active">📅<span data-i18n="nav.today">Today</span></button>
+      <button id="nav-insights" data-tab="insights">📊<span data-i18n="nav.insights">Insights</span></button>
+      <button id="nav-settings" data-tab="settings">⚙️<span data-i18n="nav.settings">Settings</span></button>
     </nav>
   </div>
 
@@ -172,57 +177,58 @@
       <h2 id="editor-title"></h2>
 
       <fieldset>
-        <legend>Flow level</legend>
+        <legend data-i18n="editor.flow">Flow level</legend>
         <div class="chips" id="flow-chips"></div>
       </fieldset>
 
       <fieldset>
-        <legend>Symptoms</legend>
+        <legend data-i18n="editor.symptoms">Symptoms</legend>
         <div class="chips" id="symptom-chips"></div>
       </fieldset>
 
       <fieldset>
-        <legend>Mood</legend>
+        <legend data-i18n="editor.mood">Mood</legend>
         <div class="chips" id="mood-chips"></div>
       </fieldset>
 
       <details class="more" id="more-tracking">
-        <summary>More: temperature, discharge, sex, pill, tests</summary>
+        <summary data-i18n="editor.more">More: temperature, discharge, sex, pill, tests</summary>
 
-        <label class="field"><span>Basal body temperature <span id="temp-unit-label"></span></span>
-          <input type="number" id="temp" step="0.01" inputmode="decimal" placeholder="Take it right after waking up">
+        <label class="field"><span><span data-i18n="editor.temp">Basal body temperature</span> <span id="temp-unit-label"></span></span>
+          <input type="number" id="temp" step="0.01" inputmode="decimal" placeholder="Take it right after waking up" data-i18n-attr="placeholder:editor.tempHint">
         </label>
 
         <fieldset>
-          <legend>Discharge</legend>
+          <legend data-i18n="editor.discharge">Discharge</legend>
           <div class="chips" id="discharge-chips"></div>
         </fieldset>
 
         <fieldset>
-          <legend>Sex</legend>
+          <legend data-i18n="editor.sex">Sex</legend>
           <div class="chips" id="sex-chips"></div>
         </fieldset>
 
         <fieldset>
-          <legend>Pregnancy test</legend>
+          <legend data-i18n="editor.test">Pregnancy test</legend>
           <div class="chips" id="test-chips"></div>
         </fieldset>
 
-        <label class="check"><input type="checkbox" id="pill"> Took my pill / medication</label>
+        <label class="check"><input type="checkbox" id="pill"> <span data-i18n="editor.pill">Took my pill / medication</span></label>
       </details>
 
-      <label class="field">Notes
-        <textarea id="note" rows="2" maxlength="500" placeholder="Anything else to remember"></textarea>
+      <label class="field"><span data-i18n="editor.notes">Notes</span>
+        <textarea id="note" rows="2" maxlength="500" placeholder="Anything else to remember" data-i18n-attr="placeholder:editor.notesHint"></textarea>
       </label>
 
       <div class="row end">
-        <button type="button" class="btn danger" id="clear-day">Clear day</button>
-        <button type="button" class="btn" id="cancel-day">Cancel</button>
-        <button type="submit" class="btn primary" id="save-day">Save</button>
+        <button type="button" class="btn danger" id="clear-day" data-i18n="editor.clear">Clear day</button>
+        <button type="button" class="btn" id="cancel-day" data-i18n="editor.cancel">Cancel</button>
+        <button type="submit" class="btn primary" id="save-day" data-i18n="editor.save">Save</button>
       </div>
     </form>
   </dialog>
 
+  <script src="i18n.js"></script>
   <script src="cycle.js"></script>
   <script src="vault.js"></script>
   <script src="reminders.js"></script>
