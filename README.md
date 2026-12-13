@@ -4,6 +4,8 @@
 
 # Flow
 
+[![Tests](https://github.com/hass-nation/period-tracker-flow/actions/workflows/test.yml/badge.svg)](https://github.com/hass-nation/period-tracker-flow/actions/workflows/test.yml)
+
 **A free, open source period tracker that keeps your data on your phone.**
 
 No account. No server. No ads. No tracking. Ever.
@@ -30,6 +32,7 @@ Period data is some of the most personal health information there is. Many popul
 - 🌡️ **Temperature chart**: log basal body temperature and see the rise after ovulation
 - 📝 **Track more**: discharge, sex, pregnancy tests and daily pill/medication
 - 📊 **Insights**: average cycle and period length, cycle history, most common symptoms
+- 🩺 **Report for your doctor**: a one-page summary of the last 6 months to print or save as a PDF
 - 🔐 **Encrypted with your PIN**: set a PIN and your data is stored encrypted (AES-256-GCM), with auto-lock after 5 minutes
 - 💾 **Backups**: export to a file and import on a new device; you own the file
 - 📴 **Works offline**: install it to your home screen like a regular app
