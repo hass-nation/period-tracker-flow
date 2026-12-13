@@ -36,6 +36,7 @@
       <!-- Today tab -->
       <section id="tab-today" class="tab" aria-labelledby="nav-today">
         <div class="status card" id="status"></div>
+        <div class="card phase" id="phase" hidden></div>
 
         <div class="card">
           <div class="cal-head">
@@ -64,6 +65,10 @@
           <div class="stats" id="stats"></div>
         </div>
         <div class="card">
+          <h2>Temperature this cycle</h2>
+          <div id="temp-chart" class="chart"></div>
+        </div>
+        <div class="card">
           <h2>Cycle history</h2>
           <div id="history"></div>
         </div>
@@ -83,6 +88,12 @@
           </label>
           <label class="field">Typical period length (days)
             <input type="number" id="set-period" min="1" max="14">
+          </label>
+          <label class="field">Temperature unit
+            <select id="set-unit">
+              <option value="C">°C (Celsius)</option>
+              <option value="F">°F (Fahrenheit)</option>
+            </select>
           </label>
         </div>
 
@@ -140,6 +151,31 @@
         <legend>Mood</legend>
         <div class="chips" id="mood-chips"></div>
       </fieldset>
+
+      <details class="more" id="more-tracking">
+        <summary>More: temperature, discharge, sex, pill, tests</summary>
+
+        <label class="field"><span>Basal body temperature <span id="temp-unit-label"></span></span>
+          <input type="number" id="temp" step="0.01" inputmode="decimal" placeholder="Take it right after waking up">
+        </label>
+
+        <fieldset>
+          <legend>Discharge</legend>
+          <div class="chips" id="discharge-chips"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Sex</legend>
+          <div class="chips" id="sex-chips"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pregnancy test</legend>
+          <div class="chips" id="test-chips"></div>
+        </fieldset>
+
+        <label class="check"><input type="checkbox" id="pill"> Took my pill / medication</label>
+      </details>
 
       <label class="field">Notes
         <textarea id="note" rows="2" maxlength="500" placeholder="Anything else to remember"></textarea>

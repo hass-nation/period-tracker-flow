@@ -130,9 +130,19 @@
     const daysUntil = p.nextStart ? diffDays(today, p.nextStart) : null;
     const expected = addDays(last.start, p.stats.cycleLength);
     const late = diffDays(expected, today);
+    const ovulationDate = addDays(expected, -14);
+
+    let phase;
+    if (inPeriod) phase = 'menstrual';
+    else if (late > 0) phase = 'late';
+    else if (p.fertile.has(today)) phase = 'fertile';
+    else if (today < ovulationDate) phase = 'follicular';
+    else phase = 'luteal';
 
     return {
       state: inPeriod ? 'period' : late > 0 ? 'late' : 'cycle',
+      phase,
+      ovulationDate,
       cycleDay,
       periodDay: inPeriod ? diffDays(last.start, today) + 1 : null,
       daysUntil,

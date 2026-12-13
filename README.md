@@ -26,6 +26,9 @@ Period data is some of the most personal health information there is. Many popul
 
 - 📅 **Calendar**: log flow level (spotting, light, medium, heavy), symptoms, mood and notes for any day
 - 🔮 **Predictions**: next period, fertile window and ovulation estimate, based on your own past cycles
+- 🌸 **Cycle phase**: what's happening in your body today, in plain words
+- 🌡️ **Temperature chart**: log basal body temperature and see the rise after ovulation
+- 📝 **Track more**: discharge, sex, pregnancy tests and daily pill/medication
 - 📊 **Insights**: average cycle and period length, cycle history, most common symptoms
 - 🔒 **PIN lock**: keep others out on a shared device
 - 💾 **Backups**: export to a file and import on a new device; you own the file
@@ -75,7 +78,6 @@ Then open http://localhost:8000. Run the tests with `node --test`.
 - [ ] Encrypt stored data with the PIN
 - [ ] Translations (help wanted!)
 - [ ] Reminders before your period
-- [ ] Track temperature and other fertility signs
 - [ ] Encrypted sync between your own devices
 
 ## Contributing
