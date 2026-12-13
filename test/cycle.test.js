@@ -85,3 +85,41 @@ test('phase follows the cycle', () => {
   assert.strictEqual(at('2026-01-20'), 'luteal');
   assert.strictEqual(at('2026-02-02'), 'late');
 });
+
+// Three periods 28 days apart, with symptoms placed relative to each.
+function history() {
+  const days = {};
+  const add = (d, sym) => { days[d] ||= { symptoms: [] }; days[d].symptoms.push(sym); };
+  const starts = ['2026-01-01', '2026-01-29', '2026-02-26'];
+  for (const st of starts) for (let i = 0; i < 5; i++) days[C.addDays(st, i)] = { flow: 'medium', symptoms: [] };
+  // Headache 2 days before every period except the first (no data before it)
+  add('2026-01-27', 'Headache'); add('2026-02-24', 'Headache');
+  // Cramps on day 1 of all three periods, and day 2 of one
+  for (const st of starts) add(st, 'Cramps');
+  add('2026-01-30', 'Cramps');
+  // Acne once only: not a pattern
+  add('2026-02-20', 'Acne');
+  // Bloating at scattered times: not a pattern
+  add('2026-01-22', 'Bloating'); add('2026-02-25', 'Bloating'); add('2026-02-28', 'Bloating');
+  return days;
+}
+
+test('finds symptoms that repeat at the same point of the cycle', () => {
+  const p = C.patterns(history(), settings);
+  const by = Object.fromEntries(p.map((x) => [x.symptom, x]));
+  assert.deepStrictEqual({ ...by.Cramps }, { symptom: 'Cramps', kind: 'during', day: 1, cycles: 3, of: 3 });
+  assert.deepStrictEqual({ ...by.Headache }, { symptom: 'Headache', kind: 'before', day: 2, cycles: 2, of: 3 });
+  assert.ok(!by.Acne, 'one-off symptom is not a pattern');
+  assert.ok(!by.Bloating, 'scattered symptom is not a pattern');
+  assert.strictEqual(p[0].symptom, 'Cramps', 'strongest pattern first');
+});
+
+test('heads-up matches today', () => {
+  const days = history();
+  // Next period expected 2026-03-26; two days before is 2026-03-24
+  assert.deepStrictEqual(C.headsUp(days, settings, '2026-03-24').map((x) => x.symptom), ['Headache']);
+  assert.deepStrictEqual(C.headsUp(days, settings, '2026-03-23').map((x) => x.symptom), ['Headache']); // ±1 day
+  assert.deepStrictEqual(C.headsUp(days, settings, '2026-03-15'), []);
+  assert.deepStrictEqual(C.headsUp(days, settings, '2026-02-26').map((x) => x.symptom), ['Cramps']);
+  assert.deepStrictEqual(C.headsUp({}, settings, '2026-02-26'), []);
+});

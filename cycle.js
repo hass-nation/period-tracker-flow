@@ -153,7 +153,61 @@
     };
   }
 
-  const api = { addDays, diffDays, todayISO, findPeriods, cycleLengths, stats, predict, status };
+  // Where a day sits relative to the nearest period: during it ("during", day
+  // k of the period) or in the 10 days before one ("before", k days before).
+  function position(day, periods) {
+    for (let i = 0; i < periods.length; i++) {
+      const p = periods[i];
+      if (day >= p.start && day <= p.end) return { kind: 'during', k: diffDays(p.start, day) + 1, cycle: i };
+      const before = diffDays(day, p.start);
+      if (before >= 1 && before <= 10) return { kind: 'before', k: before, cycle: i };
+    }
+    return null;
+  }
+
+  // Find symptoms that keep showing up at the same point of the cycle, e.g.
+  // "Headache, usually 2 days before your period, in 3 of the last 4 cycles".
+  // A pattern needs the symptom near the same day (±1) in at least 2 cycles
+  // and in at least half of the cycles the symptom was logged in.
+  function patterns(days, settings) {
+    const periods = findPeriods(days);
+    const occ = {}; // symptom -> [{kind, k, cycle}]
+    for (const [day, entry] of Object.entries(days)) {
+      for (const sym of entry.symptoms || []) {
+        const pos = position(day, periods);
+        if (pos) (occ[sym] ||= []).push(pos);
+      }
+    }
+    const out = [];
+    for (const [symptom, list] of Object.entries(occ)) {
+      const cyclesWithSymptom = new Set(list.map((o) => o.cycle)).size;
+      let best = null;
+      for (const cand of list) {
+        const cycles = new Set(list.filter((o) => o.kind === cand.kind && Math.abs(o.k - cand.k) <= 1).map((o) => o.cycle));
+        // Prefer more cycles; on a tie, the most common exact day.
+        const exact = list.filter((o) => o.kind === cand.kind && o.k === cand.k).length;
+        if (!best || cycles.size > best.cycles || (cycles.size === best.cycles && exact > best.exact)) {
+          best = { symptom, kind: cand.kind, k: cand.k, cycles: cycles.size, exact };
+        }
+      }
+      if (best && best.cycles >= 2 && best.cycles * 2 >= cyclesWithSymptom) {
+        out.push({ symptom, kind: best.kind, day: best.k, cycles: best.cycles, of: Math.max(cyclesWithSymptom, periods.length) });
+      }
+    }
+    return out.sort((a, b) => b.cycles - a.cycles || a.symptom.localeCompare(b.symptom));
+  }
+
+  // Patterns expected around today (±1 day).
+  function headsUp(days, settings, today) {
+    const s = status(days, settings, today);
+    if (s.state === 'empty') return [];
+    const here = s.state === 'period' ? { kind: 'during', k: s.periodDay }
+      : s.daysUntil != null && s.daysUntil >= 1 && s.state !== 'late' ? { kind: 'before', k: s.daysUntil } : null;
+    if (!here) return [];
+    return patterns(days, settings).filter((p) => p.kind === here.kind && Math.abs(p.day - here.k) <= 1);
+  }
+
+  const api = { addDays, diffDays, todayISO, findPeriods, cycleLengths, stats, predict, status, patterns, headsUp };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cycle = api;
 })(typeof self !== 'undefined' ? self : this);
