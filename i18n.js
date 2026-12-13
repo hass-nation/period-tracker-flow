@@ -37,6 +37,7 @@
       'status.today': 'Period may start today',
       'status.in': { one: 'Period in ~{n} day', other: 'Period in ~{n} days' },
       'status.cycleDay': 'Cycle day {n}', 'status.next': 'next expected {date}',
+      'quick.started': 'My period started today', 'quick.flow': 'Today’s flow', 'quick.saved': 'Saved', 'quick.undo': 'Undo',
 
       'phase.menstrual': 'Period',
       'phase.menstrual.text': 'The lining of the uterus is shedding. Cramps and tiredness are common; heat, rest and gentle movement can help.',
@@ -156,6 +157,7 @@
       'status.today': 'La regla podría empezar hoy',
       'status.in': { one: 'Regla en ~{n} día', other: 'Regla en ~{n} días' },
       'status.cycleDay': 'Día {n} del ciclo', 'status.next': 'próxima prevista el {date}',
+      'quick.started': 'Hoy me ha venido la regla', 'quick.flow': 'Flujo de hoy', 'quick.saved': 'Guardado', 'quick.undo': 'Deshacer',
 
       'phase.menstrual': 'Regla',
       'phase.menstrual.text': 'El revestimiento del útero se está desprendiendo. Los cólicos y el cansancio son habituales; el calor, el descanso y el movimiento suave pueden ayudar.',
@@ -275,6 +277,7 @@
       'status.today': 'Les règles pourraient commencer aujourd’hui',
       'status.in': { one: 'Règles dans ~{n} jour', other: 'Règles dans ~{n} jours' },
       'status.cycleDay': 'Jour {n} du cycle', 'status.next': 'prévues le {date}',
+      'quick.started': 'Mes règles ont commencé aujourd’hui', 'quick.flow': 'Flux du jour', 'quick.saved': 'Enregistré', 'quick.undo': 'Annuler',
 
       'phase.menstrual': 'Règles',
       'phase.menstrual.text': 'La muqueuse de l’utérus se détache. Crampes et fatigue sont fréquentes ; la chaleur, le repos et une activité douce peuvent aider.',
@@ -394,6 +397,7 @@
       'status.today': 'A menstruação pode começar hoje',
       'status.in': { one: 'Menstruação em ~{n} dia', other: 'Menstruação em ~{n} dias' },
       'status.cycleDay': 'Dia {n} do ciclo', 'status.next': 'próxima prevista em {date}',
+      'quick.started': 'Minha menstruação começou hoje', 'quick.flow': 'Fluxo de hoje', 'quick.saved': 'Salvo', 'quick.undo': 'Desfazer',
 
       'phase.menstrual': 'Menstruação',
       'phase.menstrual.text': 'O revestimento do útero está descamando. Cólicas e cansaço são comuns; calor, descanso e movimentos leves podem ajudar.',

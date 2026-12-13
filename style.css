@@ -269,3 +269,21 @@ select {
   .report ul { margin: 0; padding-left: 16pt; }
   .report footer { margin-top: 12pt; padding-top: 6pt; border-top: 1px solid #ddd; color: #555; font-size: 9pt; }
 }
+
+/* One-tap logging on the Today card */
+.quick { margin-top: 12px; }
+.quick .btn { width: 100%; }
+.quick-label { font-weight: 600; font-size: .85rem; margin: 0 0 6px; }
+.status .quick .chip { background: var(--card); }
+.status .quick .chip.on { background: var(--accent); }
+
+/* Toast with undo */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 12px;
+  background: var(--text); color: var(--bg);
+  padding: 6px 8px 6px 16px; border-radius: 999px; box-shadow: 0 6px 20px rgb(0 0 0 / .2);
+  z-index: 10;
+}
+.toast .link-btn { margin: 0; color: var(--bg); font-weight: 700; min-height: 36px; padding: 0 8px; }
