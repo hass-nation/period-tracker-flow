@@ -675,6 +675,22 @@
     $('set-unit').value = data.settings.tempUnit;
     $('set-unit').onchange = (e) => { data.settings.tempUnit = e.target.value; save(); renderAll(); };
     $('rem-export').onclick = exportReminders;
+    $('csv-export').onclick = () => download(new File([window.CSV.toCSV(data.days)], `flow-${today}.csv`, { type: 'text/csv' }));
+    $('csv-import').onchange = async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      // Month-first dates (03/14/2026) are only usual in the US.
+      const dayFirst = !/^en-US$/i.test(navigator.language);
+      const result = window.CSV.fromCSV(await file.text(), { dayFirst });
+      if (result.error === 'no-date') return alert(tr('csv.noDate'));
+      if (result.error) return alert(tr('csv.noRows'));
+      const msg = tr('csv.confirm', { n: result.rows }) + (result.skipped ? '\n\n' + tr('csv.skipped', { n: result.skipped }) : '');
+      if (!confirm(msg)) return;
+      data.days = window.CSV.merge(data.days, result.days);
+      save(); renderAll();
+      toast(tr('csv.done', { n: result.rows }));
+    };
     $('badge-card').hidden = !canBadge;
     $('set-badge').checked = !!data.settings.badge;
     $('set-badge').onchange = (e) => { data.settings.badge = e.target.checked; save(); updateBadge(); };
@@ -755,6 +771,10 @@
       navigator.share({ files: [file] }).catch(() => {});
       return;
     }
+    download(file);
+  }
+
+  function download(file) {
     const a = el('a', { href: URL.createObjectURL(file), download: file.name });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
