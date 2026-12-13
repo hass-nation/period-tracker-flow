@@ -604,6 +604,9 @@
     $('set-period').value = data.settings.periodLength;
     $('set-unit').value = data.settings.tempUnit;
     $('set-unit').onchange = (e) => { data.settings.tempUnit = e.target.value; save(); renderAll(); };
+    $('badge-card').hidden = !canBadge;
+    $('set-badge').checked = !!data.settings.badge;
+    $('set-badge').onchange = (e) => { data.settings.badge = e.target.checked; save(); updateBadge(); };
     $('set-cycle').onchange = (e) => {
       const n = Math.min(60, Math.max(15, Number(e.target.value) || 28));
       data.settings.cycleLength = n; e.target.value = n; save(); renderAll();
@@ -664,6 +667,16 @@
     renderStatus();
     renderCalendar();
     if (!$('tab-insights').hidden) renderInsights();
+    updateBadge();
+  }
+
+  // Days until the next period, shown as a number on the installed app's icon.
+  const canBadge = 'setAppBadge' in navigator;
+  function updateBadge() {
+    if (!canBadge) return;
+    const s = C.status(data.days, data.settings, today);
+    const show = data.settings.badge && s.state === 'cycle' && s.daysUntil > 0;
+    (show ? navigator.setAppBadge(s.daysUntil) : navigator.clearAppBadge()).catch(() => {});
   }
 
   // ---------- Start ----------
@@ -697,6 +710,16 @@
 
     bindSettings();
     renderAll();
+
+    // Home-screen shortcut: long-press the icon → "Log today".
+    const params = new URLSearchParams(location.search);
+    if (params.get('action') === 'log') {
+      history.replaceState(null, '', location.pathname);
+      openEditor(today);
+    } else if (params.get('action') === 'insights') {
+      history.replaceState(null, '', location.pathname);
+      showTab('insights');
+    }
   }
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
