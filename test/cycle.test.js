@@ -123,3 +123,14 @@ test('heads-up matches today', () => {
   assert.deepStrictEqual(C.headsUp(days, settings, '2026-02-26').map((x) => x.symptom), ['Cramps']);
   assert.deepStrictEqual(C.headsUp({}, settings, '2026-02-26'), []);
 });
+
+test('adds a past period without overwriting or going past today', () => {
+  const existing = { '2026-01-02': { flow: 'heavy', symptoms: ['Cramps'] }, '2026-01-03': { symptoms: [], note: 'x' } };
+  const { days, added } = C.addPeriod(existing, '2026-01-01', 5, '2026-01-04');
+  assert.strictEqual(added, 3); // Jan 1, 3, 4 (Jan 2 kept, Jan 5 is in the future)
+  assert.strictEqual(days['2026-01-02'].flow, 'heavy');
+  assert.deepStrictEqual(days['2026-01-03'], { symptoms: [], note: 'x', flow: 'medium' });
+  assert.ok(!days['2026-01-05']);
+  assert.ok(!existing['2026-01-01'], 'input is not changed');
+  assert.strictEqual(C.findPeriods(days).length, 1);
+});

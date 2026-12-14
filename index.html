@@ -56,6 +56,7 @@
           </ul>
         </div>
         <button class="btn primary wide" id="log-today" data-i18n="today.log">Log today</button>
+        <button class="btn wide add-past" id="add-past" data-i18n="past.add">Add a past period</button>
       </section>
 
       <!-- Insights tab -->
@@ -180,6 +181,25 @@
 
   <!-- Printable doctor report, filled in on demand -->
   <article id="report" class="report" aria-hidden="true"></article>
+
+  <!-- Add a past period -->
+  <dialog id="past" aria-labelledby="past-title">
+    <form method="dialog" id="past-form">
+      <h2 id="past-title" data-i18n="past.add">Add a past period</h2>
+      <label class="field"><span data-i18n="past.start">First day</span>
+        <input type="date" id="past-start" required>
+      </label>
+      <label class="field"><span data-i18n="past.length">How many days did it last?</span>
+        <input type="number" id="past-length" min="1" max="14" required>
+      </label>
+      <p class="muted" data-i18n="past.help">Each day is logged as medium flow.</p>
+      <p class="error" id="past-error" role="alert"></p>
+      <div class="row end">
+        <button type="button" class="btn" id="past-cancel" data-i18n="editor.cancel">Cancel</button>
+        <button type="submit" class="btn primary" data-i18n="editor.save">Save</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Day editor -->
   <dialog id="editor" aria-labelledby="editor-title">
