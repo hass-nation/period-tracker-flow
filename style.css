@@ -242,6 +242,12 @@ select {
 }
 .tip strong { font-size: .95rem; }
 .tip span { color: var(--muted); }
+.len-svg .bar { fill: var(--chart); transition: opacity .15s; }
+.len-svg .bar.dim { opacity: .35; }
+.len-svg .typical { fill: var(--accent-soft); opacity: .6; }
+.len-key { display: flex; align-items: center; gap: 8px; font-size: .8rem; margin: 6px 0 0; }
+.len-key .swatch { width: 14px; height: 10px; border-radius: 3px; background: var(--accent-soft); }
+.reg-note { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: .9rem; line-height: 1.45; }
 .table-view { margin-top: 10px; font-size: .9rem; }
 .table-view summary { cursor: pointer; color: var(--accent); }
 .table-view table { width: 100%; border-collapse: collapse; margin-top: 8px; }
