@@ -27,6 +27,9 @@
       'cal.prev': 'Previous month', 'cal.next': 'Next month',
       'legend.period': 'Period', 'legend.predicted': 'Predicted', 'legend.fertile': 'Fertile window (estimate)', 'legend.logged': 'Notes logged',
       'today.log': 'Log today',
+      'past.add': 'Add a past period', 'past.start': 'First day', 'past.length': 'How many days did it last?',
+      'past.help': 'Each day is logged as medium flow. You can change any day afterwards.',
+      'past.added': { one: 'Added {n} day.', other: 'Added {n} days.' }, 'past.future': 'Pick a day that isn’t in the future.',
       'cell.flow': '{flow} flow', 'cell.period': 'period', 'cell.predicted': 'predicted period', 'cell.ovulation': 'estimated ovulation',
       'cell.fertile': 'fertile window estimate', 'cell.logged': 'notes logged', 'cell.today': 'today',
 
@@ -159,6 +162,9 @@
       'cal.prev': 'Mes anterior', 'cal.next': 'Mes siguiente',
       'legend.period': 'Regla', 'legend.predicted': 'Prevista', 'legend.fertile': 'Días fértiles (estimación)', 'legend.logged': 'Con notas',
       'today.log': 'Registrar hoy',
+      'past.add': 'Añadir una regla pasada', 'past.start': 'Primer día', 'past.length': '¿Cuántos días duró?',
+      'past.help': 'Cada día se registra con flujo medio. Después puedes cambiar cualquier día.',
+      'past.added': { one: 'Se añadió {n} día.', other: 'Se añadieron {n} días.' }, 'past.future': 'Elige un día que no sea futuro.',
       'cell.flow': 'flujo {flow}', 'cell.period': 'regla', 'cell.predicted': 'regla prevista', 'cell.ovulation': 'ovulación estimada',
       'cell.fertile': 'días fértiles estimados', 'cell.logged': 'con notas', 'cell.today': 'hoy',
 
@@ -291,6 +297,9 @@
       'cal.prev': 'Mois précédent', 'cal.next': 'Mois suivant',
       'legend.period': 'Règles', 'legend.predicted': 'Prévues', 'legend.fertile': 'Période fertile (estimation)', 'legend.logged': 'Notes',
       'today.log': 'Noter aujourd’hui',
+      'past.add': 'Ajouter des règles passées', 'past.start': 'Premier jour', 'past.length': 'Combien de jours ont-elles duré ?',
+      'past.help': 'Chaque jour est noté avec un flux moyen. Vous pourrez modifier chaque jour ensuite.',
+      'past.added': { one: '{n} jour ajouté.', other: '{n} jours ajoutés.' }, 'past.future': 'Choisissez un jour qui n’est pas dans le futur.',
       'cell.flow': 'flux {flow}', 'cell.period': 'règles', 'cell.predicted': 'règles prévues', 'cell.ovulation': 'ovulation estimée',
       'cell.fertile': 'période fertile estimée', 'cell.logged': 'notes', 'cell.today': 'aujourd’hui',
 
@@ -423,6 +432,9 @@
       'cal.prev': 'Mês anterior', 'cal.next': 'Próximo mês',
       'legend.period': 'Menstruação', 'legend.predicted': 'Prevista', 'legend.fertile': 'Período fértil (estimativa)', 'legend.logged': 'Com anotações',
       'today.log': 'Registrar hoje',
+      'past.add': 'Adicionar menstruação passada', 'past.start': 'Primeiro dia', 'past.length': 'Quantos dias durou?',
+      'past.help': 'Cada dia é registrado com fluxo médio. Depois você pode mudar qualquer dia.',
+      'past.added': { one: '{n} dia adicionado.', other: '{n} dias adicionados.' }, 'past.future': 'Escolha um dia que não esteja no futuro.',
       'cell.flow': 'fluxo {flow}', 'cell.period': 'menstruação', 'cell.predicted': 'menstruação prevista', 'cell.ovulation': 'ovulação estimada',
       'cell.fertile': 'período fértil estimado', 'cell.logged': 'com anotações', 'cell.today': 'hoje',
 

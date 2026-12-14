@@ -799,6 +799,30 @@
     $('prev-month').onclick = () => moveMonth(-1);
     $('next-month').onclick = () => moveMonth(1);
     $('log-today').onclick = () => openEditor(today);
+    $('add-past').onclick = () => {
+      $('past-start').max = today;
+      $('past-start').value = '';
+      $('past-length').value = C.stats(data.days, data.settings).periodLength;
+      $('past-error').textContent = '';
+      $('past').showModal();
+    };
+    $('past-cancel').onclick = () => $('past').close();
+    $('past-form').onsubmit = (e) => {
+      const start = $('past-start').value;
+      const length = Math.min(14, Math.max(1, Number($('past-length').value) || 5));
+      if (!start || start > today) {
+        e.preventDefault();
+        $('past-error').textContent = tr('past.future');
+        return;
+      }
+      const result = C.addPeriod(data.days, start, length, today);
+      data.days = result.days;
+      save();
+      // Show the month the period was added to.
+      [viewYear, viewMonth] = [Number(start.slice(0, 4)), Number(start.slice(5, 7)) - 1];
+      renderAll();
+      toast(tr('past.added', { n: result.added }));
+    };
     $('make-report').onclick = printReport;
     for (const b of document.querySelectorAll('nav.bottom button')) b.onclick = () => showTab(b.dataset.tab);
 

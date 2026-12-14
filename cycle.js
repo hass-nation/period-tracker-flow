@@ -207,7 +207,23 @@
     return patterns(days, settings).filter((p) => p.kind === here.kind && Math.abs(p.day - here.k) <= 1);
   }
 
-  const api = { addDays, diffDays, todayISO, findPeriods, cycleLengths, stats, predict, status, patterns, headsUp };
+  // Log a whole past period at once: `length` days from `start`, as medium
+  // flow. Days that already have flow keep it; nothing after `today` is
+  // added. Returns the new days object and how many days were added.
+  function addPeriod(days, start, length, today) {
+    const out = { ...days };
+    let added = 0;
+    for (let i = 0; i < length; i++) {
+      const d = addDays(start, i);
+      if (d > today) break;
+      if (out[d]?.flow) continue;
+      out[d] = { symptoms: [], ...(out[d] || {}), flow: 'medium' };
+      added++;
+    }
+    return { days: out, added };
+  }
+
+  const api = { addDays, diffDays, todayISO, findPeriods, cycleLengths, stats, predict, status, patterns, headsUp, addPeriod };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cycle = api;
 })(typeof self !== 'undefined' ? self : this);

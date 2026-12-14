@@ -297,3 +297,8 @@ select {
 .patterns li:last-child { border-bottom: 0; }
 .patterns .muted { margin: 2px 0 0; font-size: .85rem; }
 .toast:not(:has(button)) { padding-right: 16px; }
+.add-past { margin-top: 8px; }
+dialog input[type="date"] {
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 44px;
+}
