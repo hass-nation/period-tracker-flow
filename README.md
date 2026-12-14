@@ -36,6 +36,7 @@ Period data is some of the most personal health information there is. Many popul
 - 🩸 **One-tap logging**: "My period started today" and today's flow level right on the Today screen
 - ➕ **Add past periods**: new to Flow? Enter the start date and length of your last few periods so predictions work from day one
 - 📊 **Cycle length chart**: see your recent cycles side by side against the typical 21–35 day range, with a plain-language note on how regular they are
+- 👆 **Easy to get around**: swipe the calendar to change months, or use the arrow keys, Home/End and Page Up/Down with a keyboard or screen reader
 - 🩺 **Report for your doctor**: a one-page summary of the last 6 months to print or save as a PDF
 - 🔐 **Encrypted with your PIN**: set a PIN and your data is stored encrypted (AES-256-GCM), with auto-lock after 5 minutes
 - 💾 **Backups**: export to a file and import on a new device; you own the file

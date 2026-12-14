@@ -65,6 +65,7 @@
   let data = load();
   let today = C.todayISO();
   let viewYear, viewMonth; // month shown in the calendar (0-based month)
+  let focusDate = null;    // the calendar day that gets keyboard focus (roving tabindex)
 
   const $ = (id) => document.getElementById(id);
   const el = (tag, attrs, ...children) => {
@@ -324,6 +325,11 @@
 
     for (let i = 0; i < offset; i++) grid.append(el('span', { class: 'cell empty', 'aria-hidden': 'true' }));
 
+    // Only one day is in the tab order: the focused one if it's in this
+    // month, otherwise today, otherwise the 1st.
+    const ym = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
+    const tabDay = focusDate?.startsWith(ym) ? focusDate : today.startsWith(ym) ? today : `${ym}-01`;
+
     for (let day = 1; day <= count; day++) {
       const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       const entry = data.days[iso];
@@ -347,6 +353,8 @@
       grid.append(el('button', {
         class: classes.join(' '),
         role: 'gridcell',
+        'data-date': iso,
+        tabindex: iso === tabDay ? '0' : '-1',
         'aria-label': `${formatDate(iso)}${notes.length ? ', ' + notes.join(', ') : ''}`,
         onclick: () => openEditor(iso),
       }, String(day)));
@@ -355,9 +363,68 @@
 
   function moveMonth(delta) {
     viewMonth += delta;
-    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    while (viewMonth < 0) { viewMonth += 12; viewYear--; }
+    while (viewMonth > 11) { viewMonth -= 12; viewYear++; }
     renderCalendar();
+  }
+
+  // Same day of the month, `delta` months away, clamped to the month's length.
+  function shiftMonths(iso, delta) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const target = new Date(y, m - 1 + delta, 1);
+    const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+  }
+
+  // Keyboard grid navigation (WAI-ARIA date grid pattern) and swipe
+  // between months on touch screens.
+  function bindCalendarNav() {
+    const grid = $('calendar');
+    grid.addEventListener('keydown', (e) => {
+      const from = e.target.dataset?.date;
+      if (!from) return;
+      const [y, m, d] = from.split('-').map(Number);
+      const weekday = (new Date(y, m - 1, d).getDay() + 6) % 7; // 0 = Monday
+      const moves = {
+        ArrowLeft: () => C.addDays(from, -1),
+        ArrowRight: () => C.addDays(from, 1),
+        ArrowUp: () => C.addDays(from, -7),
+        ArrowDown: () => C.addDays(from, 7),
+        Home: () => C.addDays(from, -weekday),
+        End: () => C.addDays(from, 6 - weekday),
+        PageUp: () => shiftMonths(from, e.shiftKey ? -12 : -1),
+        PageDown: () => shiftMonths(from, e.shiftKey ? 12 : 1),
+      };
+      if (!moves[e.key]) return;
+      e.preventDefault();
+      goToDay(moves[e.key]());
+    });
+    grid.addEventListener('focusin', (e) => { if (e.target.dataset?.date) focusDate = e.target.dataset.date; });
+
+    let sx = null, sy = 0;
+    grid.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { sx = null; return; }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    }, { passive: true });
+    grid.addEventListener('touchend', (e) => {
+      if (sx == null) return;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        e.preventDefault(); // don't also open the day under the finger
+        moveMonth(dx < 0 ? 1 : -1);
+      }
+    });
+  }
+
+  function goToDay(iso) {
+    focusDate = iso;
+    const [y, m] = iso.split('-').map(Number);
+    if (y !== viewYear || m - 1 !== viewMonth) { viewYear = y; viewMonth = m - 1; renderCalendar(); }
+    else {
+      for (const c of $('calendar').querySelectorAll('[data-date]')) c.tabIndex = c.dataset.date === iso ? 0 : -1;
+    }
+    $('calendar').querySelector(`[data-date="${iso}"]`)?.focus();
   }
 
   // ---------- Day editor ----------
@@ -885,6 +952,7 @@
 
     $('prev-month').onclick = () => moveMonth(-1);
     $('next-month').onclick = () => moveMonth(1);
+    bindCalendarNav();
     $('log-today').onclick = () => openEditor(today);
     $('add-past').onclick = () => {
       $('past-start').max = today;
