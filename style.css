@@ -85,7 +85,7 @@ a { color: var(--accent); }
   border: 1px solid var(--line); background: transparent; color: var(--text);
   font-size: 1.4rem; cursor: pointer;
 }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; touch-action: pan-y; }
 .weekdays span { text-align: center; font-size: .75rem; color: var(--muted); padding: 4px 0; }
 
 .cell {
