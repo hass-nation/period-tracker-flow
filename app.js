@@ -463,6 +463,7 @@
     }
 
     renderTempChart(s);
+    renderLengthChart(s);
     renderPatterns();
 
     const counts = {};
@@ -666,6 +667,92 @@
       el('tbody', {}, ...points.map((p) => el('tr', {},
         el('td', {}, String(p.day)), el('td', {}, formatDate(p.date, { month: 'short', day: 'numeric' })), el('td', {}, fmtTemp(p.c))))));
     box.append(wrap, el('details', { class: 'table-view' }, el('summary', {}, tr('chart.table')), table));
+  }
+
+  // Bar chart of recent cycle lengths with the typical 21–35 day range
+  // shaded, plus a plain-language note on how regular they are.
+  function renderLengthChart(s) {
+    const box = $('len-chart');
+    box.replaceChildren();
+    const reg = C.regularity(s.cycleLengths);
+    const cycles = s.cycleLengths.map((n, i) => ({ n, start: s.periods[i].start })).slice(-12);
+    const note = reg.state === 'few'
+      ? tr('len.few')
+      : reg.state === 'outside' ? tr('len.outside', { n: reg.outside, total: reg.cycles })
+      : tr(reg.state === 'varies' ? 'len.varies' : 'len.regular', { n: reg.cycles, spread: reg.spread });
+    if (!cycles.length) { box.append(el('p', { class: 'muted' }, note)); return; }
+
+    const W = 340, H = 170, padL = 30, padR = 8, padT = 8, padB = 24;
+    const top = Math.max(40, Math.ceil(Math.max(...cycles.map((c) => c.n)) / 10) * 10);
+    const slot = (W - padL - padR) / Math.max(cycles.length, 6);
+    const bw = Math.min(28, slot * 0.6);
+    const x = (i) => padL + slot * i + (slot - bw) / 2;
+    const y = (v) => padT + (1 - v / top) * (H - padT - padB);
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = (tag, attrs) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      return n;
+    };
+    const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'temp-svg len-svg', tabindex: '0',
+      'aria-label': tr('len.label', { n: cycles.length }) });
+    root.append(svg('rect', { x: padL, width: W - padL - padR, y: y(35), height: y(21) - y(35), class: 'typical' }));
+    for (let v = 0; v <= top; v += 10) {
+      root.append(svg('line', { x1: padL, x2: W - padR, y1: y(v), y2: y(v), class: 'grid' }));
+      const t = svg('text', { x: padL - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' });
+      t.textContent = v;
+      root.append(t);
+    }
+    const bars = cycles.map((c, i) => {
+      const h = y(0) - y(c.n), r = Math.min(4, bw / 2, h);
+      // Rounded top, square bottom.
+      const x0 = x(i), x1 = x0 + bw, y0 = y(c.n), yb = y(0);
+      const bar = svg('path', { class: 'bar', d: `M${x0},${yb}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x1 - r}Q${x1},${y0} ${x1},${y0 + r}V${yb}Z` });
+      root.append(bar);
+      // Label every bar when there's room, otherwise every other one.
+      if (cycles.length <= 7 || (cycles.length - 1 - i) % 2 === 0) {
+        const lbl = svg('text', { x: x0 + bw / 2, y: H - 8, 'text-anchor': 'middle', class: 'axis' });
+        lbl.textContent = formatDate(c.start, { month: 'short', day: 'numeric' });
+        root.append(lbl);
+      }
+      return bar;
+    });
+
+    const tip = el('div', { class: 'tip', hidden: true, role: 'status' });
+    const hint = el('p', { class: 'chart-hint', 'aria-hidden': 'true' }, tr('len.hint'));
+    let active = -1;
+    const show = (i) => {
+      active = i;
+      bars.forEach((b, j) => b.classList.toggle('dim', j !== i));
+      const c = cycles[i];
+      tip.replaceChildren(el('strong', {}, daysText(c.n)), el('span', {}, tr('len.from', { date: formatDate(c.start, { month: 'short', day: 'numeric', year: 'numeric' }) })));
+      tip.hidden = false; hint.hidden = true;
+      tip.style.left = `${Math.min(80, Math.max(20, ((x(i) + bw / 2) / W) * 100))}%`;
+    };
+    const hide = () => { active = -1; bars.forEach((b) => b.classList.remove('dim')); tip.hidden = true; hint.hidden = false; };
+    root.addEventListener('pointermove', (e) => {
+      const r = root.getBoundingClientRect();
+      const vx = ((e.clientX - r.left) / r.width) * W;
+      show(Math.max(0, Math.min(cycles.length - 1, Math.floor((vx - padL) / slot))));
+    });
+    root.addEventListener('pointerleave', hide);
+    root.addEventListener('blur', hide);
+    root.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const next = active < 0 ? (e.key === 'ArrowRight' ? 0 : cycles.length - 1) : active + (e.key === 'ArrowRight' ? 1 : -1);
+      show(Math.max(0, Math.min(cycles.length - 1, next)));
+    });
+
+    const wrap = el('div', { class: 'chart-wrap' });
+    wrap.append(hint, root, tip);
+    const table = el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, tr('len.started')), el('th', {}, tr('len.length')))),
+      el('tbody', {}, ...cycles.map((c) => el('tr', {}, el('td', {}, formatDate(c.start, { month: 'short', day: 'numeric', year: 'numeric' })), el('td', {}, daysText(c.n))))));
+    box.append(wrap,
+      el('p', { class: 'len-key muted' }, el('span', { class: 'swatch' }), tr('len.typical')),
+      el('p', { class: 'reg-note reg-' + reg.state }, note),
+      el('details', { class: 'table-view' }, el('summary', {}, tr('chart.table')), table));
   }
 
   // ---------- Settings ----------

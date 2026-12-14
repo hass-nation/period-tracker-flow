@@ -134,3 +134,14 @@ test('adds a past period without overwriting or going past today', () => {
   assert.ok(!existing['2026-01-01'], 'input is not changed');
   assert.strictEqual(C.findPeriods(days).length, 1);
 });
+
+test('regularity', () => {
+  assert.strictEqual(C.regularity([28, 29]).state, 'few');
+  assert.deepStrictEqual(C.regularity([27, 28, 30, 29]), { state: 'regular', cycles: 4, min: 27, max: 30, spread: 3, outside: 0 });
+  assert.strictEqual(C.regularity([24, 33, 28]).state, 'varies');
+  const r = C.regularity([28, 41, 29, 18]);
+  assert.strictEqual(r.state, 'outside');
+  assert.strictEqual(r.outside, 2);
+  // Only the last 6 cycles count.
+  assert.strictEqual(C.regularity([60, 28, 28, 29, 28, 27, 28]).state, 'regular');
+});

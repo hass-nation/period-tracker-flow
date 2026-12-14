@@ -87,6 +87,21 @@
     };
   }
 
+  // How regular the recent cycles are. Uses the last 6 cycle lengths.
+  // 'few'      fewer than 3 cycles to judge
+  // 'outside'  at least one cycle shorter than 21 or longer than 35 days
+  // 'varies'   all within 21–35, but spread over 8+ days
+  // 'regular'  all within 21–35 and within 7 days of each other
+  function regularity(lengths) {
+    const recent = lengths.slice(-6);
+    if (recent.length < 3) return { state: 'few', cycles: recent.length };
+    const min = Math.min(...recent), max = Math.max(...recent);
+    const outside = recent.filter((n) => n < 21 || n > 35).length;
+    const spread = max - min;
+    const state = outside ? 'outside' : spread >= 8 ? 'varies' : 'regular';
+    return { state, cycles: recent.length, min, max, spread, outside };
+  }
+
   // Predicted period days, fertile window and ovulation estimates from the
   // last logged period forward, for `cycles` cycles.
   function predict(days, settings, today, cycles) {
@@ -223,7 +238,7 @@
     return { days: out, added };
   }
 
-  const api = { addDays, diffDays, todayISO, findPeriods, cycleLengths, stats, predict, status, patterns, headsUp, addPeriod };
+  const api = { addDays, diffDays, todayISO, findPeriods, cycleLengths, stats, regularity, predict, status, patterns, headsUp, addPeriod };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cycle = api;
 })(typeof self !== 'undefined' ? self : this);
